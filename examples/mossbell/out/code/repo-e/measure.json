@@ -1,0 +1,234 @@
+{
+ "schema": "october.measure/v1",
+ "kind": "code",
+ "tool": "measure-code",
+ "tool_version": "0.6.0",
+ "mode": "full",
+ "status": "measured",
+ "estimate": false,
+ "status_reasons": [],
+ "label": "repo-e",
+ "tags": [
+  "project:game-d",
+  "project:engine-e",
+  "connector:Perforce"
+ ],
+ "cutoff": "2025-01-01",
+ "cutoff_early": "2022-11-30",
+ "span": {
+  "first": "2011-05-02",
+  "last": "2018-12-14"
+ },
+ "git": {
+  "commits": null,
+  "first_commit": null,
+  "last_commit": null,
+  "history_note": "not_a_git_repository"
+ },
+ "tree": {
+  "source_files": 1180
+ },
+ "tests": {
+  "test_files": 61
+ },
+ "cutoffs": {
+  "pre_2025": {
+   "date": "2025-01-01",
+   "count": 2940,
+   "share": 1.0,
+   "label": "verified",
+   "unit": "changelists"
+  },
+  "pre_chatgpt": {
+   "date": "2022-11-30",
+   "count": 2940,
+   "share": 1.0,
+   "label": "verified",
+   "unit": "changelists"
+  }
+ },
+ "people": {
+  "merged_people": null,
+  "identities": null,
+  "by_year": {},
+  "persons": [],
+  "label": "unknown",
+  "method": "Perforce history: submitting accounts only",
+  "link_salt_used": true
+ },
+ "ticket_refs": {
+  "commits_with_ref": 0,
+  "key_hashes": [],
+  "key_hashes_capped": false,
+  "label": "verified",
+  "link_salt_used": true,
+  "method": "non-merge commit messages naming a project key (ABC-123) or #123; keys are hashed"
+ },
+ "restrictions": {
+  "ownership": "own",
+  "ownership_basis": "self_reported",
+  "flags": {
+   "client_owned": {
+    "value": false,
+    "label": "self_reported"
+   },
+   "platform_nda": {
+    "value": null,
+    "label": "unknown"
+   },
+   "third_party_middleware": {
+    "value": true,
+    "label": "estimated",
+    "method": "vendored or plugin paths"
+   },
+   "secrets": {
+    "value": false,
+    "label": "estimated",
+    "method": "no credential-like file names"
+   }
+  }
+ },
+ "own_code": {
+  "own_loc": 405374,
+  "own_files": 900,
+  "by_language": {
+   "C++": 405374
+  },
+  "excluded": {
+   "vendored": {
+    "files": 120,
+    "loc": 48000
+   },
+   "foreign_copyright": {
+    "files": 4,
+    "loc": 1900
+   },
+   "generated": {
+    "files": 18,
+    "loc": 2600
+   }
+  },
+  "excluded_loc": 52500,
+  "unreal_projects": 0,
+  "engine_fork": false,
+  "studio_names_given": true,
+  "settled": true,
+  "content_folders": {
+   "total": 0,
+   "own": 0,
+   "template": 0,
+   "bought": 0,
+   "unsettled": 0
+  },
+  "assets_own": 0,
+  "assets_excluded": 0,
+  "lfs_pointer_assets": 0,
+  "unsettled": {
+   "content_folders": 0,
+   "plugins": 0,
+   "copyright_holders_presumed": false,
+   "foreign_copyright_files": 0,
+   "non_cpp_code_in_unreal_loc": 0
+  },
+  "label": "verified",
+  "method": "non-blank lines including comments in code files, each distinct file content once, after the section 8 exclusions"
+ },
+ "engine_content": {
+  "files_by_type": {
+   "uasset": 0,
+   "umap": 0,
+   "unity": 0,
+   "prefab": 0,
+   "tscn": 0
+  },
+  "files_label": "verified",
+  "status": "not_unreal",
+  "blueprints": null,
+  "blueprint_nodes": null,
+  "label": "not_applicable",
+  "method": "no Unreal project in this repository"
+ },
+ "perforce": {
+  "status": "counted",
+  "paths": 2,
+  "submitted_changes": 2940,
+  "first_change": "2011-05-02",
+  "last_change": "2018-12-14",
+  "submitting_accounts": 14,
+  "server_users": 19,
+  "label": "verified",
+  "method": "p4 changes -s submitted per path (each changelist once) and p4 users; accounts, not people; code is counted once from the working copy"
+ },
+ "code_table": {
+  "project": "Game D",
+  "type": "own_game",
+  "type_label": "self_reported",
+  "engine": "in-house C++ engine",
+  "vcs": "perforce",
+  "own_loc": 405374,
+  "primary_language": "C++",
+  "blueprints": null,
+  "blueprint_nodes": null,
+  "commits": 2940,
+  "contributors_people": null,
+  "prs_merged": null,
+  "prs_total": null,
+  "pct_merged": null,
+  "source_files": 1180,
+  "test_files": 61,
+  "first_commit": "2011-05-02",
+  "last_commit": "2018-12-14",
+  "assets_own": 0,
+  "assets_excluded": 0
+ },
+ "labels": {
+  "git.commits": {
+   "label": "not_applicable",
+   "method": "Perforce, not git"
+  },
+  "own_code.own_loc": {
+   "label": "verified"
+  },
+  "tests.test_files": {
+   "label": "verified"
+  },
+  "people.merged_people": {
+   "label": "unknown",
+   "method": "Perforce accounts only"
+  },
+  "code_table.prs_total": {
+   "label": "unknown",
+   "method": "only merged PRs are visible in git history"
+  },
+  "code_table.pct_merged": {
+   "label": "unknown",
+   "method": "needs the hosting service's PR list"
+  },
+  "own_code.assets_own": {
+   "label": "estimated",
+   "method": "asset files outside excluded folders"
+  },
+  "perforce.submitted_changes": {
+   "label": "verified"
+  }
+ },
+ "commit_ids": {
+  "status": "written",
+  "reason": null,
+  "file": "commits.sha256.txt",
+  "count": 2940,
+  "p4_changes": 2940,
+  "own_files_file": "own_files.sha256.txt",
+  "own_files": 900,
+  "salt_fingerprint": "30f8670528b5",
+  "salt_source": "studio salt file",
+  "hash": "first 16 hex characters of sha256(salt|kind|id); the salt never leaves this machine",
+  "label": "verified",
+  "method": "one line per commit in the measured history and per submitted Perforce changelist"
+ },
+ "contributors": {
+  "value": 13,
+  "label": "estimated",
+  "method": "14 submitting accounts on the old server merged into 13 people with the studio"
+ }
+}

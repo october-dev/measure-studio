@@ -1,0 +1,40 @@
+wrote examples/mossbell/out/studio-bundle-2026-11-27.zip  (35 files)
+        1519  assessment-runbook.md
+        5539  categories.json
+        2755  connectors.json
+       25311  staff.json
+       31045  studio-data-assessment.md
+        9799  systems.json
+       66382  tools.json
+        1566  traceable.json
+        1551  art/art-nas/measure.json
+       41789  code/repo-a/commits.sha256.txt
+       31671  code/repo-a/measure.json
+       11198  code/repo-a/own_files.sha256.txt
+        9925  code/repo-b/commits.sha256.txt
+        9770  code/repo-b/measure.json
+        1092  code/repo-b/own_files.sha256.txt
+       55229  code/repo-c/commits.sha256.txt
+       31155  code/repo-c/measure.json
+       13086  code/repo-c/own_files.sha256.txt
+       37785  code/repo-d/commits.sha256.txt
+       25691  code/repo-d/measure.json
+       13082  code/repo-d/own_files.sha256.txt
+       82669  code/repo-e/commits.sha256.txt
+        5264  code/repo-e/measure.json
+       19145  code/repo-e/own_files.sha256.txt
+        6229  code/repo-f/commits.sha256.txt
+        7595  code/repo-f/measure.json
+        1669  code/repo-f/own_files.sha256.txt
+       90923  data/measure.json
+         732  disk/build-server/measure.json
+         672  research/01-workforce.md
+         733  research/02-code.md
+         665  research/03-production.md
+         681  research/04-pipeline.md
+         632  research/05-content.md
+         639  research/06-comms-business.md
+left out 2 file(s):
+  - bundle.txt  (text file)
+  - check.txt  (text file)
+send this zip plus the filled staff sheet

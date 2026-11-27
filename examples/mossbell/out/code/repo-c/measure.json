@@ -1,0 +1,461 @@
+{
+ "schema": "october.measure/v1",
+ "kind": "code",
+ "tool": "measure-code",
+ "tool_version": "0.6.0",
+ "mode": "full",
+ "status": "measured",
+ "estimate": false,
+ "status_reasons": [],
+ "label": "repo-c",
+ "tags": [
+  "project:game-f",
+  "connector:GitHub"
+ ],
+ "cutoff": "2025-01-01",
+ "cutoff_early": "2022-11-30",
+ "span": {
+  "first": "2021-04-06",
+  "last": "2026-10-28"
+ },
+ "git": {
+  "commits": 1960,
+  "first_commit": "2021-04-06",
+  "last_commit": "2026-10-28",
+  "pre_cutoff_commits": 1312,
+  "pre_cutoff_share": 0.669,
+  "pre_chatgpt_commits": 577,
+  "pre_chatgpt_share": 0.294,
+  "authors_human": 17,
+  "pr_merged_count": 805,
+  "fresh_upload": false
+ },
+ "tree": {
+  "source_files": 720
+ },
+ "tests": {
+  "test_files": 88
+ },
+ "cutoffs": {
+  "pre_2025": {
+   "date": "2025-01-01",
+   "count": 1312,
+   "share": 0.669,
+   "label": "verified",
+   "unit": "commits"
+  },
+  "pre_chatgpt": {
+   "date": "2022-11-30",
+   "count": 577,
+   "share": 0.294,
+   "label": "verified",
+   "unit": "commits"
+  }
+ },
+ "people": {
+  "merged_people": 14,
+  "identities": 17,
+  "by_year": {
+   "2021": {
+    "unique_people": 9,
+    "active_person_months": 23
+   },
+   "2022": {
+    "unique_people": 6,
+    "active_person_months": 17
+   },
+   "2023": {
+    "unique_people": 7,
+    "active_person_months": 14
+   },
+   "2024": {
+    "unique_people": 10,
+    "active_person_months": 24
+   },
+   "2025": {
+    "unique_people": 8,
+    "active_person_months": 16
+   },
+   "2026": {
+    "unique_people": 5,
+    "active_person_months": 13
+   }
+  },
+  "persons": [
+   {
+    "key": "04d66c8018066c9d",
+    "tokens": ["04d66c8018066c9d", "7d5576ad8f8cfa33"],
+    "months": [
+     "2021-04",
+     "2021-06",
+     "2021-10",
+     "2022-04",
+     "2022-07"
+    ],
+    "commits": 26
+   },
+   {
+    "key": "4d349a70dfe8b9a2",
+    "tokens": ["4d349a70dfe8b9a2", "dc3f0cd0137cb60f"],
+    "months": [
+     "2021-04",
+     "2021-12",
+     "2022-04",
+     "2022-09",
+     "2024-01",
+     "2024-03",
+     "2024-05",
+     "2024-10",
+     "2024-11",
+     "2024-12"
+    ],
+    "commits": 155
+   },
+   {
+    "key": "62276e66cabf09d7",
+    "tokens": ["62276e66cabf09d7", "c8f78e008bb8b96b"],
+    "months": [
+     "2021-05",
+     "2022-05",
+     "2022-06",
+     "2023-09",
+     "2023-10",
+     "2024-05",
+     "2024-06",
+     "2025-02"
+    ],
+    "commits": 34
+   },
+   {
+    "key": "8bc6c2c92e6d5f17",
+    "tokens": ["8bc6c2c92e6d5f17", "f18f384933be42a1"],
+    "months": [
+     "2021-05",
+     "2021-06",
+     "2022-02",
+     "2022-03",
+     "2022-04",
+     "2022-06",
+     "2022-07",
+     "2023-03",
+     "2023-04",
+     "2024-08"
+    ],
+    "commits": 157
+   },
+   {
+    "key": "238352c1c318d488",
+    "tokens": ["238352c1c318d488", "9421481e83b03f6b"],
+    "months": [
+     "2021-06",
+     "2021-07",
+     "2021-12",
+     "2022-01",
+     "2022-03",
+     "2022-05",
+     "2022-08",
+     "2022-09"
+    ],
+    "commits": 167
+   },
+   {
+    "key": "4f88503ba13e2713",
+    "tokens": ["4f88503ba13e2713", "cf355dd91bc3fb8f"],
+    "months": [
+     "2021-06",
+     "2021-10",
+     "2021-11",
+     "2021-12"
+    ],
+    "commits": 206
+   },
+   {
+    "key": "a92761f1be35a7d2",
+    "tokens": ["a92761f1be35a7d2", "e8a1482216cdd937"],
+    "months": [
+     "2021-06",
+     "2021-07",
+     "2021-08",
+     "2021-09",
+     "2021-11",
+     "2021-12"
+    ],
+    "commits": 200
+   },
+   {
+    "key": "70437c6907c4fcef",
+    "tokens": ["70437c6907c4fcef", "dc3bf5f71725b33e"],
+    "months": [
+     "2021-07",
+     "2022-07",
+     "2023-04",
+     "2023-05",
+     "2024-03",
+     "2024-11",
+     "2025-12",
+     "2026-04",
+     "2026-09"
+    ],
+    "commits": 92
+   },
+   {
+    "key": "ab0eddd2e5a7d2d8",
+    "tokens": ["ab0eddd2e5a7d2d8", "d18cd23584d7fa2f"],
+    "months": [
+     "2021-07",
+     "2023-05",
+     "2024-11",
+     "2025-09",
+     "2025-11",
+     "2026-01",
+     "2026-03",
+     "2026-07",
+     "2026-08"
+    ],
+    "commits": 220
+   },
+   {
+    "key": "5f90c8552d631dad",
+    "tokens": ["5f90c8552d631dad", "c58f872a3b5ee497"],
+    "months": [
+     "2023-03",
+     "2023-05",
+     "2023-06",
+     "2024-04",
+     "2024-08",
+     "2024-12",
+     "2025-01",
+     "2025-08",
+     "2026-07",
+     "2026-09"
+    ],
+    "commits": 5
+   },
+   {
+    "key": "7adb8145e0840032",
+    "tokens": ["7adb8145e0840032", "a66001bd37e2bba3"],
+    "months": [
+     "2023-03",
+     "2023-06",
+     "2024-06",
+     "2025-02",
+     "2025-08"
+    ],
+    "commits": 60
+   },
+   {
+    "key": "2e602c1d1b929f86",
+    "tokens": ["2e602c1d1b929f86", "4c5937c7fa8cc98e"],
+    "months": [
+     "2023-05",
+     "2023-12",
+     "2024-02",
+     "2024-03",
+     "2024-06",
+     "2024-07",
+     "2025-04",
+     "2025-06",
+     "2025-11",
+     "2026-04"
+    ],
+    "commits": 88
+   },
+   {
+    "key": "29ee9caaf0df8613",
+    "tokens": ["29ee9caaf0df8613", "89a7668c4c4f69be"],
+    "months": [
+     "2024-01",
+     "2024-05",
+     "2024-09",
+     "2025-08",
+     "2025-09"
+    ],
+    "commits": 190
+   },
+   {
+    "key": "28bb99f337504910",
+    "tokens": ["28bb99f337504910", "853bc2f0eeb775fd"],
+    "months": [
+     "2024-08",
+     "2025-02",
+     "2025-05",
+     "2025-10",
+     "2026-04",
+     "2026-05",
+     "2026-08",
+     "2026-10"
+    ],
+    "commits": 218
+   }
+  ],
+  "label": "estimated",
+  "link_salt_used": true,
+  "method": "commit authors without bots or agents, merged on email, GitHub noreply login and normalised name"
+ },
+ "ticket_refs": {
+  "commits_with_ref": 1375,
+  "key_hashes": ["00a004123e23a5f2", "00c8d9e549011f32", "00f0edb99a53d84a", "00fb20824f152f6d", "0154a991fa3567d2", "0156292a78aadc10", "01d5d1f87a7ee896", "01e872836340ccf1", "0226f1cec9845838", "0228fb2c812dba07", "02309ff6192bd738", "0259c5e69c67988c", "025cbbaaa2556889", "026a5d3bd445a855", "02f2e61a6e5f9cf3", "031bb73392484ff4", "040f2f2d339ac2f8", "041576974c789ab2", "0451027554cdf071", "04bd99cf9e0eba37", "04c863b0be2ab050", "0564759a7ba651c6", "05b83b1745a7ba06", "05bd35456f82fe3c", "0708d92e34e1c31d", "07780c0a643f3124", "078191cfeed328ef", "07f15eba2ad3a1f1", "084a09d0a2c7af39", "08511a04136f1244", "085497032eb6963c", "08d9c59fb5a78ebf", "08f50dc44f7c6f82", "094d671fad2b7acf", "094ff7a89cc30f1f", "0985633179070ca3", "099cca3c00e457d9", "09d500d8c84da083", "09dac4c8d694af62", "09e866b9a7b9679c", "09fab80277332611", "0a3a4031ce2c6771", "0a462c5ddab57a92", "0a80c96162859e0e", "0ab7e577ce848e17", "0aca6300722e1f74", "0bbdb531332b5c68", "0bc08e9ff3f93c9a", "0bcc1dab4627b4e3", "0c68b30c8b8f1afb", "0c6f43a6ab6d31c6", "0c7fbe3c5451c969", "0c80cc96862c27de", "0cd250a6911b8488", "0d36dbfa3cda3b93", "0e1d53af7c2d96d8", "0e34f9c000f152d8", "0e8cddd8665e40a8", "0e920db3b14000d0", "0ea22233ac7e21ea", "0ebb60c2b80620a4", "0ec827e1adde9fda", "0ee2641e504cee70", "0eeed90bbdbeac7a", "0f01eacb98a16a7a", "0f07417f47e7cd26", "0f0e7c0fe5c9a839", "0f20367a4b583d39", "10205900f489539a", "1041803fa3641cd4", "1052e48771871a5f", "106d859eecbcbfba", "108290f17f5adc3f", "10ab2718e06e896c", "10cfe3a5adbba470", "116a0733ee06d3a5", "11dd5bca72af27cc", "1230034539eb8caa", "124b48b86bf74e9e", "1298943f575f7505", "12b906d234384cae", "12ebc0ecd69da039", "1339ff7481ca2ca0", "1397743f304c00e9", "13c12ba3602be5c7", "13c3f18690ffd6d2", "14bfe313ef5eaec2", "158a1755714ffe65", "158cee194745e941", "159a3bbec972533d", "15eced107a4840ca", "1637a09ab9f97a00", "163cb14e93a4fcec", "164e8b9de33dae1e", "1664c891cc32d18a", "166ab30ef0c24a8a", "16d3c7ec8c1948ce", "16efa2680349eb34", "1749471d48d80894", "177b772d1c050f3d", "17edaccf62837e92", "1825e6949b5ba9e6", "182e0cde11c02ed7", "1832658659162e5f", "1836b4b9bacf4e8d", "1843ce3b9d630fef", "18a5a3fe0c9261ea", "18de639528e2a150", "1968d7e2d287b7a8", "19af15064834d9fa", "19f474832838affd", "1a7bbe079f7165ee", "1aba541f818ff947", "1ae36c989cf7de64", "1aedd6b3651f21de", "1b06707520b298a0", "1b3f7ae4c9e526d3", "1b4fbc13d89cdf7e", "1babf1ae99a4a953", "1bbb58b3cd7dee20", "1be4ada2eeac58a7", "1c07ba6d6752a477", "1c0b476963f7db88", "1c0eb30aaab0c179", "1c39b910d268dfc4", "1cacc64ddae6e8da", "1cb6a28a084dd265", "1cb80a898babf2e8", "1cdc8d72b85b5b8d", "1d1d9179f4129018", "1d9b72734ec7e9bc", "1dcd3474f9cbe7c4", "1e178a4e86daf9a9", "1e6ff79eabb0a7af", "1e98142448e6ac7f", "1eb7a39362a31d12", "1f071a73e7c01aee", "1f8a682ca0331950", "1f8e82f77df73726", "1fa62001d6954efd", "1fb195754839d912", "203a6c12bebbd13b", "203bc5deec693cf8", "2085cbbead9bf2b1", "20bc1583b05ca785", "20d57ef279777e02", "2129dc3c2d873238", "212f981ce5c97f6f", "213bb0c0809a3c64", "214e82e200b7a655", "21849d637f637622", "21f73de1af55dff4", "21fe370e50c30533", "221a0fa0ada29f90", "2266998619c913e7", "226749164ec643eb", "22731a8e9cd84f69", "22e64b46002a56ab", "231f03445896e244", "2341354bbef3526d", "239d22e376045ce1", "23f6221cbebe9e67", "2417bbee2ac40e0c", "242812257dc29e03", "24712bfab781daf3", "2481caa4371b16cc", "24908807f00eafaa", "2492b5501f4a70aa", "24d4c4a375d376f7", "24d56edf2e7473f1", "2529d0b3b0ea3a6c", "254710d5614264cb", "254de3071cb38568", "254ed9e50e9d1034", "259e84a41987a176", "25fd6e83be5ae149", "262fb640290caa4c", "263785775db20d61", "268bd3d39123c6ad", "26910f9c3c257410", "26fbd05c208bfb6a", "27253f14db566b68", "27c5756268c00d25", "28111125e940efda", "2820ce3d4c7858b0", "2875a7057e33ee1f", "28842740b41b0994", "289c916177d603ec", "28cf6b24ff64f79a", "28d556d9e5ef4f3f", "28f0279eadd2849f", "28f9f88eb84b58cb", "295da803073bf1f4", "298b8be4ec4d9dfb", "29d0159c149f2eb5", "2a137a16658d9efa", "2a62211971b3693b", "2b7037b292217aa7", "2b9d941f92fa2e20", "2bdc3ae62b2f4c11", "2ca694de66b36b78", "2cb1b16b4ffbec33", "2cd1c6fbe68e07ac", "2cdae2480a52db58", "2cea934f72d9bd60", "2d3c17f09c67126c", "2dc8d95f653250d9", "2dde0542ce22ac39", "2de084f16486c41c", "2e2f76fbfeb9ffb0", "2eb4d250209b9ea4", "2ed280a6b1521aa7", "2ef010edb04c3985", "2f0a026d9ccf9375", "2f0e46574ed93e3f", "2f8fe73adb3765c6", "2fe35ec227052fed", "2ff720a30700e35d", "301506ff36d9a9e4", "308c6d19b0eb34bc", "308d3e135a6fd6e3", "309c4c2bbe466c94", "30a6336728a427b7", "30c43a248d0cce82", "30e6a5f0e1df01ce", "3165feae8fa0c1c1", "31e65eaa89f38c88", "31ea0c1678c54e63", "31efd959cdbf9852", "320e10a46e6bb9b6", "320fe7d39b28021c", "32f9160c9b61cc88", "333b996761aea44d", "33876bc3595f2be4", "33afb09f18110d2a", "33bd0f8a8625bb49", "33ebe41abf84b01c", "33f09c51660d0000", "342e7a95d88dc374", "3455210c03db9a1a", "348a6381aca982c6", "34f3b44a52cd8ed6", "3503eae4c394f9be", "354bed6b64cc52fe", "356b9d5ebe2f8d25", "357e490f56654b07", "35944620dc6a687f", "35adb10862d5b351", "35c0e7aeefb8dd79", "35dd5b0823189d55", "35e952086666035c", "3605560d3a5979b5", "36d16ea0de03de71", "36f4ede184fe48c9", "3743ee2204594bd7", "375a23e8c18edc04", "383270f34bb27822", "385b087e08bcdb2c", "3874c78b199689fe", "387f9155580f31f4", "38afab5deed10542", "38ba616f14398583", "38f0b796430fdeab", "3906c9caf5b97cf4", "399060c2420011b1", "39a26da3fa6945c1", "39aca2f3e8a302e8", "3a330418d5156dd4", "3a68f4a4ca2a048d", "3aee64949755d7f7", "3b3740b4a2ccc296", "3b6943a1da70a773", "3c025dc1ad5dc175", "3c101e48c1b26023", "3c11e7f891df24a7", "3c165d09c1ed7362", "3c6cbc40b428127d", "3c76f9da82b1bbd1", "3c784020066c9e7d", "3cd08a135a4c0c0b", "3d0015ab0f211ea4", "3d6093645a5bfb41", "3e42739dee0cf8e1", "3f06e9632c070ff1", "3f57eb26358a7ac2", "3ff5cde9fc138df1", "4019f19d0df4e617", "41127542cfa9db49", "41955d5752aca22a", "41aff0465f38e13c", "41fd064df4a71e04", "421e1f7e9e1adb42", "423ddb6740d68c7e", "42618c42c16e0276", "42908ee7cdeaef5c", "42b089e15b45610c", "43157d6f159cebf1", "4340991ee644a6dc", "437c9325cbd7ada3", "43b5efa2a0c8d3ea", "43e1abf0b893146c", "44070bd3211b3ef4", "4501edc8fb06c853", "45b1b2867a3cdd1a", "45b836235a33d739", "45baf8ed48177498", "45dcc91bb2256d44", "467f76784223a2ae", "46b2051f0b29428e", "46d463be555b6df7", "479835bf08c38a60", "47dbe414f2f3ac92", "47ec87f6605496ac", "47feb79983c03636", "47fee63110c371f1", "4840e64ace855643", "484541ac1baaba40", "48807dee451ca8b2", "49267c060d7cefc4", "4939597871690508", "4970cef0d6186267", "49715b51fd0f692e", "49c7a83a1aa2ce73", "49f7322d40a786e0", "4a2133962bc36f27", "4a45c2d3022b75d5", "4a88946cff32c7c2", "4b57229877960769", "4b6e271c43fdb1f6", "4ba534f1285902e5", "4bd320828ded7fd0", "4c0f91e0bf4776ca", "4c1217315a405769", "4c47b1ec146aff1a", "4c8915e1324ecc64", "4d033d9fc5b7d81d", "4d71281163cd3f76", "4d942c3648fb8955", "4de6af6711738bb6", "4e51ecde79c62057", "4e52b6d138713783", "4e80361f27073ba4", "4e9f5f8323a15259", "4ea432abefda9edb", "4eff47ad13ff3433", "4f4c2f069ec896de", "4f98e0d5718ca83c", "501612f3967a355f", "5043e2d222f2d7fa", "50444e2737f51b81", "50a1c8936019808a", "50db0ad5439133f9", "5116cb16ae0a6ad7", "511c2b5d524d7617", "515084b9997ab1a0", "51b34aaf2dbc4980", "521f8559532090a7", "5245bf6d7dd1e4fd", "52a749585f60d84a", "52c730b36918ef62", "53809ff276502e1c", "53a4230eeb6c26ef", "53f809ca4cdda4fa", "545884f698011118", "5475990e4d9ed0e6", "548746b779735619", "54ea7abc75f238c4", "551519175558ba41", "55371530ee259386", "553bc6bd41b50678", "5549d73bd916b15e", "55a03983e6d9a6bb", "55adb4aaa19dc805", "55cb7cb2bf249d00", "55eb7b7ee9f3c6ad", "561122333934e085", "56158a894f2fb931", "56201b6d2a3cd560", "565eac6af1d4a76d", "5687b294633f5dc5", "56898aa1a7ddf9ed", "56d23da34ac967b6", "56da4640993aa575", "575c1e9fb31faef1", "57789788248c4bc8", "57f9b6d296468178", "5829432c88512d6d", "588ad8bb643de699", "5931a064a3be3af6", "5a4f94b218ff7d7b", "5a793fedfa557d29", "5a8d5c59d6200400", "5a8f219e6253ca07", "5abc02c1b4cea6c7", "5af94bd7c80371d6", "5b32618831a0420e", "5b3c2a62bdc7beaa", "5b5609bc9926fb2b", "5b8b57cd7f992a93", "5b91800bbaea49f4", "5bf2e5544035cfd1", "5c045f2f15d5ac9a", "5c0bae10e0d4efb8", "5c2e607ebe4eb682", "5ca963901be4cc5d", "5cb41d0524de1f8e", "5cd768d492c89145", "5d042cbaeb54c8f5", "5d059c2cb6f9c671", "5d24bd1a3f0f5f82", "5e46ff9d4d6a862a", "5e50481d2d2a2d7d", "5e75fddb96e8e32e", "5e8f1687c8400952", "5ea8c4e48f6a1233", "5f0774eb0ea920c2", "5f2266e07a5a7314", "5f309405a683d50f", "5f58aa441917c092", "5f59e2fc24c028ae", "5f7cca8421f51687", "5f9b811347c5d48c", "5fbe6e6aa6a7966f", "5fc0856d902b8be7", "5fc6c79629eca72d", "601c9e10f64e2afe", "6075f6ecaf354098", "60be17cbad0762db", "60d72fde302ddf31", "60d871fc7003c759", "6130e6926f1b85b7", "61ec7b9277b0b155", "624ee37db1fb06c0", "629c4f0dfb536fd5", "62eb401858f618d4", "62f1a42639081b8f", "6334a24b94ae601c", "63b1c0fdd05cbee8", "63b5c6b96df432e6", "63e7be07d4143b5a", "64360dcfebaa5aea", "65753fa56140b718", "65a1611516bda21f", "65bf3e857e35502d", "65f44cd76703a9e6", "66676265ceddf35a", "66c0ab81aca2fa0c", "6777d45530f3b4c3", "67e8f21f3de122f6", "67fc34508b182088", "684f61240d24371f", "689c89b4b98371f7", "68a0f82c572f5516", "68b99eb81fdc1133", "69b1efcd33f6bca0", "69cd9cd1c93093f1", "6a3097228e9dbae5", "6a46a181cc904d90", "6abd80b4dbec6838", "6ac5f73becb816c3", "6af5f25be254f51e", "6b1fa3c09400048a", "6b3cf2b85728b18f", "6bc2027e1743996f", "6bd148eab719f633", "6c64bed18d41f428", "6c6a17a104ee69ea", "6cfcf58c3d6a9633", "6d21007667e8c807", "6d212af91a29dc9e", "6d47a2f9cfddf21b", "6d9d95b2eca3658c", "6db6cdb2661b9802", "6de95e91be553586", "6e0c337c24b45161", "6e15a60cb889bb3d", "6e18e532df4685c7", "6e848280828d684f", "6ea01c46e58fb35b", "6ee426435881218e", "6f2b3b0aa59dd6ee", "6f4b82abca8e4597", "6f4c68db0c572fce", "6f4ebf8ec6dd891d", "6fee5cc4a19ef417", "706c65a3dfc747e8", "7115e1ac044e1e33", "711ba367a8726faf", "7134d257bc0bdc21", "7166745d602c622f", "718d28853fa1d09a", "723a7cb5dab7a6c3", "728677d1b4fab1dd", "72c69a287bd67a06", "734c78e96c0349de", "73c858f7d5c612e6", "73db8f5226ae60ff", "73ff6b2caa87bbdc", "7478417b0c0b6313", "7491dda13ab41dbf", "74ed7465f5e85892", "751d734c10dcddfd", "75e9fc4f35f4540c", "762bc3e404f2b4ef", "762d1d17efd1ac22", "76a7c89f229b42af", "76aa921cde0a4050", "774fc034007f9798", "775f895bb736cf5e", "779aa49ea35a4d7a", "77a3a05c83a126c3", "7800cab85503128e", "794e1b56e46ff35f", "79b53be3d414be9a", "79be0031a7d97571", "7a007491758634d1", "7a81ab5701c15f04", "7aceb9e20f82e560", "7b8a0e3bc4ecd72f", "7b8cdf6f406013d0", "7bd7d654e787545d", "7be79cc10f4dbec7", "7bef2315712d6af2", "7bf6573f9f9f5f8b", "7c10b84b454a6a07", "7c78aaaa1d918154", "7cb97775e92bdf00", "7d5933744a49bef6", "7d606ca3edd743fa", "7db2cde7d75d4bd4", "7ddcb5851687cf0e", "7e8d31c26b58dc73", "7e8e48cb45759668", "7f0fdf10d88eecf6", "7f4a474e0deb1700", "7f504f9aac0d6686", "7ff0b440de66ad4d", "7ff3b19e37f573e7", "800c0d6906a3873b", "8037ebd630906a7e", "8038c72d53785e36", "803cfdcfbf78abd7", "803d939418f7ab25", "803e428e9b42dfba", "8054dbcc675db59a", "80a9388b25b8c02c", "80ab3d2e1099f38a", "8130086237aaee29", "813ef8fa46c00761", "814d76c2ab13c949", "8186fa96280a7fc0", "81a03ac3326f2806", "81c1d6f3cfe6e301", "8203e341ad6d87fe", "8235e800a9143339", "8293f719ec3c58b4", "830a45a9e1991e15", "8346dc764e4621d2", "834ee6702e55b532", "8388ddbdddffe41b", "83f161482defb266", "8447252d928402e7", "844e33c81ff8473f", "8493f2a523905ca9", "849b57801cfcba0c", "84bc7a0a155a21e9", "8524dbd4ed16b9e1", "857376b3fd38126c", "85868102befb7626", "85b065f950538f67", "85c7f0874ae44275", "85fa881fde8cec8d", "8647e93cd51c89ab", "865a4faf5efee6e8", "866523318f94e6ea", "86991c5bf7eaa9ea", "86abecf6fe7d5508", "86f7263dd2c8ed24", "86fbbe1b4674720e", "8708f0d87fe1e2fb", "870ec697be31908c", "872ff72c21bf1077", "87516d3086e621ec", "87c83464155ae141", "87f961298aef338f", "885a255baa46c983", "88981122c89dc1d5", "898eeb040a12a8c8", "89b9078da63386e8", "89f958010e7ddc38", "8a2c04175423bc9a", "8a645366b4763736", "8a759817542b0d49", "8ac7801a398c01ef", "8b19cc765f9e5e7b", "8b50340d7f0a0988", "8b8583e37f1c1d18", "8b9cec56f921704d", "8be4f2f4f3cf8fa3", "8bf9a259cc8e922a", "8c9c3ee91e29d563", "8cc0a49061874e5d", "8cd10254964b8bab", "8d45e27bf5fbba91", "8d6b32798cc4c5de", "8da5c31b91bf8bbc", "8df79a6956f1e78b", "8e20386bc7160be8", "8e87dfad899244a8", "8eb16e9a2732e987", "8eb3038204076e86", "8ebfcb3b80d04b03", "8ecfeb103b4cab41", "8f0e2847f94e7e25", "8f807c895d09aff5", "8fa67579a9792cfe", "8faaeeb5278888f9", "8fbec565b5d05dda", "8fd5f8a64b7ac504", "904ac915bef4c6de", "90598950878cccba", "906b34e456443a9e", "90c0be655bbd6436", "9122f78494726b60", "91de97c132e90211", "9207db27f9e0a4e3", "9209034a9f8e73de", "927078614eeee4f7", "92923c253ed05ede", "92b7ef22d49416bb", "92f5b18978a04d23", "930326fe191fb9b6", "9394dccea0c32eca", "93ae1e3e3c8e5c46", "93af0a47a5ab838b", "93b1246c0ed4b307", "94147d848e0fa29b", "94197335bde3f1b9", "946cb5e6ffe8de52", "94a003e14a5dce5d", "94f4bf1729d39797", "955b5f41f178e79a", "95adef4068d6541f", "9604a831ab44da48", "9608d26d03ffcbb1", "9636ad426f4b3d6e", "9683a66111033d5b", "96acf84009e65647", "9759e7e31f20344f", "976ed657055509bf", "97d2c927b3ab5a6e", "97d50e5f441b0ea0", "981dfb45b144f563", "9847483cc21e9da3", "987318b0cc273330", "98b1bbb4577ecc08", "98bf6bb82b820ff0", "98c41e577f424b34", "98cad2b4dfeacdb6", "98f9ac7032f64f2c", "98feb187e30e1241", "9906ac440611fb3c", "993423a6a67929a2", "9934ec60aaf6a3c4", "9993f50611c22184", "9a53fdc599eea4da", "9abac9eb335f54c5", "9af477728d8fe76f", "9b86fabb785a71d2", "9b99f02006682b07", "9ba2caefc7fc51f4", "9c3f7028f406b681", "9c8c24a971b43437", "9cd42ad5338f71ec", "9ce49d0b6cbdf190", "9d17d898b908fbf4", "9d2ff0a7be3260d3", "9d425fab7e2f695c", "9d5fcc77cebc93a6", "9dc5faed7286f9ce", "9df8508cd0cf45d2", "9e7893a16d9d70ef", "9e847dbe62a391de", "9ee750ba2662e0a5", "9f12a29b9a1b5571", "a02509ce927955c4", "a02953da06dd8542", "a06f2a6b030516b0", "a0aa3d2825a693c9", "a0cd537c592226fe", "a0f69447f10d30af", "a162ec38d0c173ee", "a165cb268d355dbd", "a1803fa5c357629b", "a1a909ce6aaded39", "a1ecf7d102e7d3ef", "a1ff0a886472c97e", "a205de5ee130d9e0", "a2512b08bda35b07", "a2d72004edf06f39", "a2d8e070e823673c", "a32a907513dd7dbf", "a32ca0652cb7ed93", "a35d18f7f7a09760", "a3c487abc855f17f", "a40ee73ee9f4ce00", "a425e05b22e1bfd2", "a4530d6be92f12b3", "a45dca17ea8d22df", "a4ca0e4b6c59a7c0", "a4da88700037e203", "a50d33628913fcbe", "a528cd72d73e6451", "a5580fc8aa570f92", "a560e0c2b251e201", "a5856ffd5e7382d3", "a599397968a5b343", "a5c390f83de66c0f", "a5cd4a3913ead731", "a6d0aa330f270cc5", "a6e04da206349ed6", "a7cfc91385847919", "a868937c41d54ca8", "a87900494255a99e", "a8a0d9b932e128f8", "a8a4c488f195c14d", "a8a616d663629c6e", "a9031862d9a774ba", "a95416773649fa8d", "a986a4ad3173b336", "a9a39fe8efd341a0", "a9d22fdf52315ba2", "a9e344cafa9c85c0", "a9f01a20133688bf", "aa7e2c00cc523470", "aa8dbc55b445c00d", "aaa0f963e22cc639", "aac409ff896b258c", "aad8d94d9e7bb8de", "ab6201722207e455", "ab6ac5a0a7e4ec7f", "abbe755c8d76a913", "abcb9f50fe609883", "abcdd84b4e27a9e1", "abec9cf5fbc05b83", "ac6f42ac943a773a", "ac8edeb4d6575762", "ac999e74e96c46b6", "acff21713e2f0f17", "ad049e670f70b2d5", "ad2c07210fef590f", "ad846efd3ba71768", "ad974166f065d2a8", "ae23323731f0a8c7", "ae6d77c687bb9a21", "ae99a99805d0f98d", "aec68d03aecbe4a1", "aed9622c1e6df666", "afd8e457b4e27f32", "afe3e555e675783d", "b0187dcb545ad9ac", "b057bfc9a3a60be7", "b06e6cc1295655cd", "b079f53f294843da", "b1287efda8ff8948", "b14c5247641fb0a1", "b153a6fd1fb97804", "b1d35e2fb00275a2", "b23d1ad177739f4b", "b260cf149296e6bb", "b27560eb6c050b93", "b28fe3380d11ab9d", "b408bdb816f6dbb0", "b41492fe3f19f1de", "b425d750cf3ea341", "b44dcb514114a50b", "b48384b747c51c72", "b48ad76dc75c04e5", "b4fcae3614467501", "b5596607ee6d36f4", "b56aeec03c131e49", "b57e2c5e8a10d1bc", "b59f20c977b6096a", "b604e18031d6d4f9", "b642397087189d66", "b6b4ff5c3c4e9796", "b7e3e25270af3964", "b7f17add05d5978d", "b8075546e183f980", "b8942c2aed04e34d", "b8ac1b1b468a1b63", "b8d6dc6944249637", "b8d8e038173df92d", "b8dbf2888fa93fb5", "b986cb7866949b08", "b98f4bdf70c449a2", "b993a6983c4c1340", "b995f502a055e1b1", "b9bfa004404ddfe5", "b9df8a573c90efdd", "ba0bbff6d90a2e4a", "ba15665f8804938f", "ba7e81459e1b0ccb", "ba925f111c090ffb", "baa8a330d26e2b09", "bb0d4eef1b45f8db", "bb2c4554e67f2c31", "bb5fd169e0fdf3ba", "bb6ba823014bac34", "bbc0da2bb178ff97", "bbddfe29e3789979", "bbf0c228f4b414b4", "bc88ec5dd7a481dc", "bcd64d2fd0c498a6", "bd0a9c69e54e6336", "bd0aa38b05edd182", "bd3e3488500d15a6", "bd6079da97484f52", "bdd14d6e0a3bc3ca", "bddb484ad428a76f", "bdef6406b78c045e", "bdf27a077ef16772", "be880a6fcca76092", "bec380ed2904e87b", "beffd30a6bb0248d", "bf6b0664d8c4b0e1", "bf96f41642aaddfb", "c0080a93121b1dcb", "c09b18f3f3a53a67", "c0f1fe7fb9bf55ea", "c14c5557118d0195", "c1642c8c56a1912e", "c17fa357448a2384", "c1c540ea4d50904a", "c2168b8e5a094671", "c24656e13f7a9552", "c280cc4c20793e5c", "c28bcfdffea2ace6", "c2d7cbc3a624c6a2", "c303e3245b248b1a", "c30c9bc84eb89444", "c3379fe2e69c6232", "c33dfda7cea3de45", "c354a8b4e3dcb6f9", "c358e0a1d4a7a50b", "c38e45a572480cc2", "c393ecfa82846608", "c3a48c4452fc2966", "c3abbe746831e5d6", "c61ef41f4e3a2617", "c62c0ba0f633e436", "c664b377fe4191fd", "c679cbacc3ed29a8", "c6b4c15ca44d9ff8", "c6e44657ffbff828", "c6ecb26176dbc552", "c6fb11172edc7663", "c746567f2ef5c4d0", "c798a64258b20dd0", "c7de6984f64cc7c9", "c7e147395dab0bbf", "c87db8361c1af9f9", "c8beba9780462610", "c93597810ed1f295", "c95aaa9c23e3291f", "c9eaf5cf565eb7a0", "ca0aaef87b06516d", "cb1b2726ee16a015", "cb26fd483a56f91f", "cc7bf72db372556f", "cc83209977b13732", "ccac3656f005f285", "ccd63d95592ab31a", "ccee44d9b76a4571", "cd1b2b0842839a0d", "cd81a196a2606cdc", "cdd86c2f57b88b76", "ce2cf8beaa6a5602", "ce7b4f35d8536f09", "cf0881a0acab30fd", "cf59c5099e487e98", "cfacb9e3bed4c748", "cfea0f64d86b6227", "d0055f2ae77ca155", "d01fecb15742af26", "d0b6c95a546e9c41", "d1187f2557166a13", "d12dcfb2db33e2d8", "d13ff3e13a65b13a", "d18aef35570bcaff", "d2113a6c95ebf191", "d214554964d30755", "d23a61788502f20b", "d368ba1346edcf46", "d38b8e2da08813a5", "d3bb30896f4091a7", "d479e7bfacb206dd", "d4814944395ca8ab", "d48fdac7bdeae5fe", "d494e57f89445650", "d4afbb85c0b0b074", "d510a3a73d277b7b", "d546cfd516ca640a", "d5655cafcc5d1fa4", "d56877a19979fe1c", "d586bbb50bd64fd8", "d587e283c8b46371", "d5ac485b48ab16d7", "d5c94d40dc14d75e", "d61096965e9af43c", "d695c38c74fc4d4b", "d6ba24d65870cbc6", "d6f98211f22c1fc9", "d72511463146ae7b", "d726860dfbcab9a5", "d76377d1eb51e4f8", "d7a0deb7a8b3fc45", "d80ff4c3d2243e3f", "d82b2bbc43a4eb51", "d84c7c1b8771e88e", "d86400735803f6ef", "d8c4bcfb88037de1", "d8e86c63498c572a", "d8f77d1499632218", "d9476fc2423a9a9d", "d949235b3f099b1c", "d9be81d254c28ec2", "d9d7022cae3fdd9c", "d9e8a81d97d46305", "da499b36c0eb1e12", "da65d0a389b23926", "da6ab5ce1081135e", "da90c63cf34854fd", "dafb5a25bebd4af0", "db81d14e10b745a2", "db96ea391ede6ea6", "dbc5b2162ff2104e", "dc48b7c59992c2be", "dc4d4dda8f5c3f88", "dc9b2a564d76bd7f", "dcccdeaefe7fb1c9", "dd64df120e127763", "dd8b85c96a9c64b2", "ddac0605d82dd733", "de0393709b274a0f", "de4afddc022e9c8d", "de85da92e6d405a6", "de8b2ccda81f1a65", "dec30b3ac8ba434a", "df434ba0cd01d6cb", "df572a82a25035d9", "df5f195de5a16546", "df6ddc5cae01b680", "df8e6a82c268095e", "dfe2edcd9eb3bb28", "e0112c3c904759a2", "e0743c87f677997b", "e08f341ce4f15fa0", "e0c53a8038933f8c", "e0e269af2c83c21b", "e0fabc47ec7a50b9", "e14286de88a9a293", "e1c8497d2cb95327", "e1f0e6e4b9477b0e", "e206f06458fd2bcf", "e27bdf9499d6087c", "e3210ee342ad4952", "e32653e42d5dd5ab", "e32b8520e81e3c58", "e385893b50ab2600", "e39cd83932cc6d8a", "e3bed4e86a5ce18c", "e3d75dfc00e1d8f5", "e3e4d4e4ebd3750d", "e4a9f1bc9568fd9b", "e4c49ae8ac4e0632", "e51757e83b542243", "e5762f421eb78719", "e5987d875b2af000", "e59d72469043296d", "e5cbd81b1f731486", "e63994cdd894719f", "e64035c6459ccf1e", "e67ca398a23b8ff9", "e6d65e874b4db615", "e722c8bb5e988a49", "e7a503fd570497d2", "e7f1815f914081de", "e8626a1552c9c164", "e86ddf11ef4a0dd2", "e88082db3a2c3d0e", "e8832ae07a09e673", "e8d36588d4689499", "e9750b7885e22f61", "e9cb41f9bb1fddc9", "e9da1d1d0f750a25", "e9e3d05e9c7cfb8a", "ea1864f9d550881c", "ea3f7f2176bd037f", "eaeccf434941807d", "eb1bda1ce08ab092", "eb234d43f7d21701", "eb2722e5b6a1632d", "ec04fecd0b708770", "ec0b4c4742f4898d", "ec5cd6beb3f285d0", "ec5d16b79f0b3e1a", "ecd2a717f087d72a", "ece93367607f1aac", "ed12c46a8bdfe756", "ed21b99363f144f7", "ed40e3358725ca1e", "ed4a0900bf52f46c", "ed5a4d954946f470", "ed7f0c3d92d1837a", "ed9678d9325eba54", "ede5c0546db231cc", "ee35e0d3d1552545", "ee7d7012d5d7a495", "eea7f877f5e0c63a", "ef113c56ae368b02", "ef46825d2455966c", "ef4a18993c003aad", "effa93e230a62c50", "f00fd0793bb838b1", "f08e084fb8c9241e", "f0c7a92c558ce70e", "f1352a7d14c69de8", "f179c82155ec543b", "f183327157ee387a", "f18ea6715940efbc", "f1afe1c300fcae55", "f229ff08c8ae5ee6", "f2ad7d7f67012fe3", "f2b3425fd3b11ebb", "f2cfc02535c3e88f", "f2da1f3f1449f9e3", "f31893cc7317e5c3", "f341a91007f557e9", "f35f4963691a654b", "f373fbffe93945f6", "f3acd2f14785a461", "f403e158e48f9e77", "f41a1878ebea10ee", "f44da299abab8962", "f47ef7fca850791c", "f47f3874b6d7397f", "f506f88dc7a42da4", "f50794b6b9365831", "f51cf0ee8a3a258e", "f529eb7f5db7f41f", "f5a44c1eeb4cca77", "f5b91e322d835d38", "f5db959de4071df9", "f674a585f9e8c318", "f69e9073262b0102", "f6d405cca53ab6fa", "f6e0b4897e601973", "f6f37f16dbab0845", "f7700b27c01ed9b0", "f7e6f69241100002", "f82871fef67ac4a7", "f83aa0903c4cffbc", "f8b7f6fb0b47faee", "f8d335f465786bc6", "f8ec88730ad91637", "f9f03dc805bd1b5b", "fa419dea08029ab5", "fa5eb60fd1a6112c", "fa7bd43ef4fce728", "fa959a9e6c4bfc0c", "fb29b75f5a025f99", "fb30cc26a09aad20", "fb91b32297e592bd", "fb9424b355b011a5", "fc0ff6f1d083f987", "fc2eed05502a85b9", "fc448d89611cdae5", "fc64f84c8cda29df", "fcaebe7ae5758f6e", "fccef8fe301d13b0", "fce3d5120a3ca509", "fd1c587505c84cf8", "fd2936c44064feea", "fd2956a63318d81a", "fd2f59b74614cf5c", "fd7377265c9b742a", "fda6210805de2d37", "fdc2de757a9437b2", "fdc5c95fdd1f8959", "fe12cc8d64bab9d6", "fe2973b07654fc96", "fe37503cc0b0ec44", "fe88fb0db530ddb2", "fe992085275accc3", "feb6fae705ca24be", "fec83865d664b314", "ff05616e17df19ee", "ffcb16510f377d5e", "ffe81080004452f2"],
+  "key_hashes_capped": false,
+  "label": "verified",
+  "link_salt_used": true,
+  "method": "non-merge commit messages naming a project key (ABC-123) or #123; keys are hashed"
+ },
+ "restrictions": {
+  "ownership": "own",
+  "ownership_basis": "self_reported",
+  "flags": {
+   "client_owned": {
+    "value": false,
+    "label": "self_reported"
+   },
+   "platform_nda": {
+    "value": null,
+    "label": "unknown"
+   },
+   "third_party_middleware": {
+    "value": true,
+    "label": "estimated",
+    "method": "vendored or plugin paths"
+   },
+   "secrets": {
+    "value": false,
+    "label": "estimated",
+    "method": "no credential-like file names"
+   }
+  }
+ },
+ "own_code": {
+  "own_loc": 281481,
+  "own_files": 610,
+  "by_language": {
+   "C#": 281481
+  },
+  "excluded": {
+   "asset_store_package": {
+    "files": 340,
+    "loc": 61200
+   },
+   "generated": {
+    "files": 22,
+    "loc": 3900
+   },
+   "vendored": {
+    "files": 31,
+    "loc": 8800
+   },
+   "duplicate_content": {
+    "files": 6,
+    "loc": 410
+   }
+  },
+  "excluded_loc": 74310,
+  "unreal_projects": 0,
+  "engine_fork": false,
+  "studio_names_given": true,
+  "settled": true,
+  "content_folders": {
+   "total": 0,
+   "own": 0,
+   "template": 0,
+   "bought": 0,
+   "unsettled": 0
+  },
+  "assets_own": 9120,
+  "assets_excluded": 4410,
+  "lfs_pointer_assets": 0,
+  "unsettled": {
+   "content_folders": 0,
+   "plugins": 0,
+   "copyright_holders_presumed": false,
+   "foreign_copyright_files": 0,
+   "non_cpp_code_in_unreal_loc": 0
+  },
+  "label": "verified",
+  "method": "non-blank lines including comments in code files, each distinct file content once, after the section 8 exclusions"
+ },
+ "engine_content": {
+  "files_by_type": {
+   "uasset": 0,
+   "umap": 0,
+   "unity": 410,
+   "prefab": 2900,
+   "tscn": 0
+  },
+  "files_label": "verified",
+  "status": "not_unreal",
+  "blueprints": null,
+  "blueprint_nodes": null,
+  "label": "not_applicable",
+  "method": "no Unreal project in this repository"
+ },
+ "perforce": {
+  "status": "not_requested"
+ },
+ "code_table": {
+  "project": "Game F",
+  "type": "own_game",
+  "type_label": "self_reported",
+  "engine": "unity 2021.3",
+  "vcs": "git",
+  "own_loc": 281481,
+  "primary_language": "C#",
+  "blueprints": null,
+  "blueprint_nodes": null,
+  "commits": 1960,
+  "contributors_people": 14,
+  "prs_merged": 805,
+  "prs_total": null,
+  "pct_merged": null,
+  "source_files": 720,
+  "test_files": 88,
+  "first_commit": "2021-04-06",
+  "last_commit": "2026-10-28",
+  "assets_own": 9120,
+  "assets_excluded": 4410
+ },
+ "labels": {
+  "git.commits": {
+   "label": "verified"
+  },
+  "own_code.own_loc": {
+   "label": "verified"
+  },
+  "tests.test_files": {
+   "label": "verified"
+  },
+  "people.merged_people": {
+   "label": "estimated",
+   "method": "identities merged on email, login and name"
+  },
+  "code_table.prs_total": {
+   "label": "unknown",
+   "method": "only merged PRs are visible in git history"
+  },
+  "code_table.pct_merged": {
+   "label": "unknown",
+   "method": "needs the hosting service's PR list"
+  },
+  "own_code.assets_own": {
+   "label": "estimated",
+   "method": "asset files outside excluded folders"
+  },
+  "perforce.submitted_changes": {
+   "label": "not_applicable",
+   "method": "not requested"
+  }
+ },
+ "commit_ids": {
+  "status": "written",
+  "reason": null,
+  "file": "commits.sha256.txt",
+  "count": 1960,
+  "p4_changes": 0,
+  "own_files_file": "own_files.sha256.txt",
+  "own_files": 610,
+  "salt_fingerprint": "30f8670528b5",
+  "salt_source": "studio salt file",
+  "hash": "first 16 hex characters of sha256(salt|kind|id); the salt never leaves this machine",
+  "label": "verified",
+  "method": "one line per commit in the measured history and per submitted Perforce changelist"
+ }
+}

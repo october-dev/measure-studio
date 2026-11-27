@@ -1,0 +1,250 @@
+{
+  "schema": "october.studio/v1",
+  "kind": "categories",
+  "statuses": [
+    "inspected",
+    "exists_inaccessible",
+    "self_reported",
+    "confirmed_not_used",
+    "unknown"
+  ],
+  "flags": [
+    "client_owned",
+    "platform_nda",
+    "third_party_middleware",
+    "player_personal_data",
+    "staff_personal_data",
+    "secrets"
+  ],
+  "categories": {
+    "source_control": {
+      "name": "Source control",
+      "status": "inspected",
+      "tools": [
+        "Perforce (2011-2019)",
+        "GitHub + LFS (2019-)"
+      ],
+      "restriction_flags": [
+        "client_owned",
+        "platform_nda",
+        "third_party_middleware"
+      ],
+      "years": "2011-2026",
+      "notes": "Game C and Port K code was delivered to the clients and is not held; Co-dev M ownership unclear (contract to check)"
+    },
+    "work_tracking": {
+      "name": "Work tracking",
+      "status": "inspected",
+      "tools": [
+        "Jira",
+        "Trello (early)"
+      ],
+      "restriction_flags": [],
+      "years": "2014-2026",
+      "notes": ""
+    },
+    "design_knowledge": {
+      "name": "Design & knowledge",
+      "status": "inspected",
+      "tools": [
+        "Confluence",
+        "Google Docs"
+      ],
+      "restriction_flags": [],
+      "years": "2013-2026",
+      "notes": ""
+    },
+    "builds_ci": {
+      "name": "Builds & CI",
+      "status": "inspected",
+      "tools": [
+        "Jenkins (to 2023)",
+        "GitHub Actions"
+      ],
+      "restriction_flags": [],
+      "years": "2017-2026",
+      "notes": ""
+    },
+    "crash_reports": {
+      "name": "Crash & error reports",
+      "status": "inspected",
+      "tools": [
+        "Sentry",
+        "Unreal Crash Reporter"
+      ],
+      "restriction_flags": [],
+      "years": "2019-2026",
+      "notes": ""
+    },
+    "profiling": {
+      "name": "Performance & profiling",
+      "status": "inspected",
+      "tools": [
+        "Unreal Insights",
+        "Unity Profiler",
+        "PIX"
+      ],
+      "restriction_flags": [],
+      "years": "2018-2026",
+      "notes": ""
+    },
+    "telemetry": {
+      "name": "Telemetry & player analytics",
+      "status": "inspected",
+      "tools": [
+        "GameAnalytics",
+        "BigQuery"
+      ],
+      "restriction_flags": [
+        "player_personal_data"
+      ],
+      "years": "2021-2026",
+      "notes": ""
+    },
+    "qa_playtest": {
+      "name": "QA & playtesting",
+      "status": "self_reported",
+      "tools": [
+        "Spreadsheets",
+        "certification reports"
+      ],
+      "restriction_flags": [],
+      "years": "2014-2026",
+      "notes": "",
+      "cert_reports": {
+        "value": null,
+        "label": "unknown",
+        "notes": "count not taken yet"
+      }
+    },
+    "art_source": {
+      "name": "Art & animation source",
+      "status": "inspected",
+      "tools": [
+        "Photoshop",
+        "Maya",
+        "Blender",
+        "Substance",
+        "ZBrush"
+      ],
+      "restriction_flags": [],
+      "years": "2011-2026",
+      "notes": ""
+    },
+    "engine_content": {
+      "name": "Engine content",
+      "status": "inspected",
+      "tools": [
+        "Unreal assets",
+        "Unity scenes"
+      ],
+      "restriction_flags": [],
+      "years": "2016-2026",
+      "notes": ""
+    },
+    "audio": {
+      "name": "Audio",
+      "status": "inspected",
+      "tools": [
+        "FMOD",
+        "WAV source"
+      ],
+      "restriction_flags": [
+        "third_party_middleware"
+      ],
+      "years": "2013-2026",
+      "notes": ""
+    },
+    "narrative_localisation": {
+      "name": "Narrative & localisation",
+      "status": "inspected",
+      "tools": [
+        "Ink",
+        "spreadsheets"
+      ],
+      "restriction_flags": [],
+      "years": "2016-2026",
+      "notes": ""
+    },
+    "production_client": {
+      "name": "Production & client management",
+      "status": "self_reported",
+      "tools": [
+        "Excel milestone schedules",
+        "contracts"
+      ],
+      "restriction_flags": [],
+      "years": "2014-2024",
+      "notes": ""
+    },
+    "communication": {
+      "name": "Communication",
+      "status": "inspected",
+      "tools": [
+        "Google Workspace",
+        "Slack",
+        "Discord"
+      ],
+      "restriction_flags": [
+        "staff_personal_data"
+      ],
+      "years": "2011-2026",
+      "notes": ""
+    },
+    "player_support_community": {
+      "name": "Player support & community",
+      "status": "inspected",
+      "tools": [
+        "Discord community",
+        "store reviews"
+      ],
+      "restriction_flags": [
+        "player_personal_data"
+      ],
+      "years": "2021-2026",
+      "notes": ""
+    },
+    "liveops_backend": {
+      "name": "Live ops & backend",
+      "status": "inspected",
+      "tools": [
+        "PlayFab",
+        "Firebase"
+      ],
+      "restriction_flags": [
+        "player_personal_data"
+      ],
+      "years": "2021-2026",
+      "notes": ""
+    },
+    "business_systems": {
+      "name": "Business systems",
+      "status": "inspected",
+      "tools": [
+        "Xero",
+        "HubSpot",
+        "HR system",
+        "IT service desk"
+      ],
+      "restriction_flags": [
+        "staff_personal_data"
+      ],
+      "years": "2012-2026",
+      "notes": ""
+    },
+    "servers_storage": {
+      "name": "Servers & local storage",
+      "status": "inspected",
+      "tools": [
+        "NAS",
+        "build server",
+        "two backup drives"
+      ],
+      "restriction_flags": [
+        "platform_nda"
+      ],
+      "years": "2011-2026",
+      "notes": ""
+    }
+  }
+}

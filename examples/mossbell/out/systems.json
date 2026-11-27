@@ -1,0 +1,372 @@
+{
+  "schema": "october.studio/v1",
+  "kind": "systems",
+  "note": "One row per platform instance you measured by hand (an admin console, p4 or API counts) or know exists but could not size. Rows from measure.json files are added by `manifest` on their own. Fields: system, category (a categories.json key), intake (productivity, chat, work_management, knowledge, crm, it_service_desk, erp_finance, hr, databases_telemetry, studio_extras, stores, other), data_types, volume {value, unit, label, method, scope}, size_gb {value, label}, first, last, pre_nov_2022_share {value 0-1, label}, version_history (text), restrictions (flags), metrics {name: {value, label}} for the buyer intake block (peak_users, current_users, members, channels, messages, projects, tickets, spaces, pages, users, contacts, companies, deals, transactions, employee_records, databases, records, events, installs, changelists, builds, crash_reports, profiling_captures, art_source_files, audio_source_files), label, notes. Unknown is null with label unknown, never 0.",
+  "systems": [
+    {
+      "system": "Perforce server, content depots (retired 2019)",
+      "category": "source_control",
+      "intake": "studio_extras",
+      "data_types": "art and engine content revisions",
+      "volume": {
+        "value": 18600,
+        "label": "verified",
+        "unit": "changelists",
+        "scope": "//art and //content"
+      },
+      "size_gb": {
+        "value": 2900,
+        "label": "verified",
+        "method": "p4 sizes -s"
+      },
+      "first": "2011-03",
+      "last": "2019-06",
+      "pre_nov_2022_share": {
+        "value": 1.0,
+        "label": "verified"
+      },
+      "version_history": "every revision kept and exportable (Perforce)",
+      "restrictions": [
+        "third_party_middleware"
+      ],
+      "metrics": {
+        "changelists": {
+          "value": 18600,
+          "label": "verified"
+        }
+      },
+      "label": "verified",
+      "notes": "code streams are counted under repo-e"
+    },
+    {
+      "system": "Confluence (cloud)",
+      "category": "design_knowledge",
+      "intake": "knowledge",
+      "tools": [
+        "Confluence"
+      ],
+      "data_types": "design documents, specs, post-mortems with page history",
+      "volume": {
+        "value": 12800,
+        "label": "verified",
+        "unit": "pages"
+      },
+      "size_gb": {
+        "value": 38,
+        "label": "verified"
+      },
+      "first": "2013-09",
+      "last": "2026-11",
+      "pre_nov_2022_share": {
+        "value": 0.66,
+        "label": "verified"
+      },
+      "version_history": "retained and exportable (61,000 page versions)",
+      "restrictions": [],
+      "metrics": {
+        "spaces": {
+          "value": 42,
+          "label": "verified"
+        },
+        "pages": {
+          "value": 12800,
+          "label": "verified"
+        },
+        "peak_users": {
+          "value": 44,
+          "label": "verified"
+        },
+        "current_users": {
+          "value": 26,
+          "label": "verified"
+        }
+      },
+      "label": "verified"
+    },
+    {
+      "system": "Google Workspace (admin console)",
+      "category": "communication",
+      "intake": "productivity",
+      "tools": [
+        "Google Workspace",
+        "Google Drive"
+      ],
+      "data_types": "user accounts (mail and drive counted separately)",
+      "volume": {
+        "value": 58,
+        "label": "verified",
+        "unit": "accounts, former staff included"
+      },
+      "first": "2011-03",
+      "last": "2026-11",
+      "version_history": "drive versions retained (30 days)",
+      "restrictions": [
+        "staff_personal_data"
+      ],
+      "metrics": {
+        "peak_users": {
+          "value": 52,
+          "label": "verified"
+        },
+        "current_users": {
+          "value": 29,
+          "label": "verified"
+        }
+      },
+      "label": "verified"
+    },
+    {
+      "system": "Jenkins (build history, retired 2023)",
+      "category": "builds_ci",
+      "intake": "studio_extras",
+      "tools": [
+        "Jenkins"
+      ],
+      "data_types": "build jobs, results and logs",
+      "volume": {
+        "value": 61400,
+        "label": "verified",
+        "unit": "builds"
+      },
+      "size_gb": {
+        "value": 240,
+        "label": "verified"
+      },
+      "first": "2017-02",
+      "last": "2023-08",
+      "pre_nov_2022_share": {
+        "value": 0.83,
+        "label": "verified"
+      },
+      "version_history": "n/a",
+      "restrictions": [],
+      "metrics": {
+        "builds": {
+          "value": 61400,
+          "label": "verified"
+        }
+      },
+      "label": "verified"
+    },
+    {
+      "system": "Sentry",
+      "category": "crash_reports",
+      "intake": "studio_extras",
+      "tools": [
+        "Sentry"
+      ],
+      "data_types": "crash and error events with call stacks",
+      "volume": {
+        "value": 1284000,
+        "label": "verified",
+        "unit": "events"
+      },
+      "first": "2019-08",
+      "last": "2026-11",
+      "pre_nov_2022_share": {
+        "value": 0.41,
+        "label": "estimated",
+        "method": "events per month"
+      },
+      "version_history": "n/a",
+      "restrictions": [
+        "player_personal_data"
+      ],
+      "metrics": {
+        "crash_reports": {
+          "value": 1284000,
+          "label": "verified"
+        }
+      },
+      "label": "verified"
+    },
+    {
+      "system": "GameAnalytics (dashboard)",
+      "category": "telemetry",
+      "intake": "databases_telemetry",
+      "tools": [
+        "GameAnalytics"
+      ],
+      "data_types": "player events and installs (raw events are in BigQuery)",
+      "volume": {
+        "value": 2950000,
+        "label": "verified",
+        "unit": "installs"
+      },
+      "first": "2021-05",
+      "last": "2026-11",
+      "pre_nov_2022_share": {
+        "value": 0.22,
+        "label": "verified"
+      },
+      "version_history": "n/a",
+      "restrictions": [
+        "player_personal_data"
+      ],
+      "metrics": {
+        "installs": {
+          "value": 2950000,
+          "label": "verified"
+        },
+        "users": {
+          "value": 2610000,
+          "label": "verified"
+        },
+        "events": {
+          "value": 3920000000,
+          "label": "verified"
+        }
+      },
+      "label": "verified"
+    },
+    {
+      "system": "Steam (partner site)",
+      "category": "player_support_community",
+      "intake": "stores",
+      "tools": [
+        "Steam",
+        "Steam (Steamworks)"
+      ],
+      "data_types": "units, reviews",
+      "volume": {
+        "value": 1240000,
+        "label": "self_reported",
+        "unit": "units"
+      },
+      "first": "2013-10",
+      "last": "2026-11",
+      "version_history": "n/a",
+      "restrictions": [],
+      "metrics": {
+        "installs": {
+          "value": 1240000,
+          "label": "self_reported"
+        }
+      },
+      "label": "self_reported"
+    },
+    {
+      "system": "HubSpot (CRM)",
+      "category": "business_systems",
+      "intake": "crm",
+      "tools": [
+        "HubSpot"
+      ],
+      "data_types": "contacts, companies, deals",
+      "volume": {
+        "value": 2860,
+        "label": "verified",
+        "unit": "contacts"
+      },
+      "first": "2018-01",
+      "last": "2026-11",
+      "version_history": "n/a",
+      "restrictions": [
+        "staff_personal_data"
+      ],
+      "metrics": {
+        "users": {
+          "value": 4,
+          "label": "verified"
+        },
+        "contacts": {
+          "value": 2860,
+          "label": "verified"
+        },
+        "companies": {
+          "value": 410,
+          "label": "verified"
+        },
+        "deals": {
+          "value": 133,
+          "label": "verified"
+        }
+      },
+      "label": "verified"
+    },
+    {
+      "system": "Xero (finance)",
+      "category": "business_systems",
+      "intake": "erp_finance",
+      "tools": [
+        "Xero"
+      ],
+      "data_types": "transactions",
+      "volume": {
+        "value": 148000,
+        "label": "verified",
+        "unit": "transactions"
+      },
+      "first": "2012-01",
+      "last": "2026-11",
+      "version_history": "n/a",
+      "restrictions": [
+        "staff_personal_data"
+      ],
+      "metrics": {
+        "users": {
+          "value": 6,
+          "label": "verified"
+        },
+        "transactions": {
+          "value": 148000,
+          "label": "verified"
+        }
+      },
+      "label": "verified"
+    },
+    {
+      "system": "HR system (cloud)",
+      "category": "business_systems",
+      "intake": "hr",
+      "data_types": "employee records (excluded from licensing by default)",
+      "volume": {
+        "value": 168,
+        "label": "self_reported",
+        "unit": "employee records"
+      },
+      "first": "2022-03",
+      "last": "2026-11",
+      "version_history": "n/a",
+      "restrictions": [
+        "staff_personal_data"
+      ],
+      "metrics": {
+        "employee_records": {
+          "value": 168,
+          "label": "self_reported"
+        }
+      },
+      "label": "self_reported",
+      "notes": "records before the 2022 migration are being recovered"
+    },
+    {
+      "system": "IT service desk (Jira Service Management)",
+      "category": "business_systems",
+      "intake": "it_service_desk",
+      "data_types": "IT tickets",
+      "volume": {
+        "value": 3420,
+        "label": "verified",
+        "unit": "tickets"
+      },
+      "first": "2018-04",
+      "last": "2026-11",
+      "pre_nov_2022_share": {
+        "value": 0.62,
+        "label": "verified"
+      },
+      "version_history": "n/a",
+      "restrictions": [
+        "staff_personal_data"
+      ],
+      "metrics": {
+        "tickets": {
+          "value": 3420,
+          "label": "verified"
+        }
+      },
+      "label": "verified"
+    }
+  ]
+}

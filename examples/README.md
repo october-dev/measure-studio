@@ -1,21 +1,28 @@
 # Example output
 
-Everything in this folder is **synthetic**. "Lanternfish Interactive", its projects ("Game A", "Port D", "Engine H" ...), headcounts, dates, statuses and the repo figures are invented to show the formats. They describe no real company or dataset.
+Everything in this folder is **synthetic**. "Mossbell Studios", its projects ("Game A", "Prototype G", "Co-dev M" ...), headcounts, dates, statuses, systems, repos, people (only ever as hashed keys), commits (only ever as hashed ids), tickets and every count are invented to show the formats. They describe no real company or dataset.
 
-- `lanternfish/sheet/`: the staff sheet as the made-up studio filled it in, as `staff-by-year-filled.xlsx` and as the same five CSVs a studio without Excel would send. It includes an estimated year, a self-reported year, a fully unknown year (2022), an outsourced headcount that is not known (2020), a client-owned project and an unclear one. Its Tools tab marks 15 tools used (with where the data is and how it can be reached), 4 not used and 2 "Not sure"; `out/tools.json` is what `sheet` makes of it.
-- `lanternfish/out/`: a workspace built from it:
+- `mossbell/sheet/`: the staff sheet as the made-up studio filled it in, as `staff-by-year-filled.xlsx` and as the same six CSVs a studio without Excel would send. Sixteen years (2011-2026) with averages split into full-time and contractor/part-time, an estimated year, a self-reported year, a fully unknown year (2022), outsourced headcounts that are not known (2020, 2021), ten projects (two client-owned, one unclear), the studio's history, and a Tools tab with 18 tools used, 5 not used and 2 "Not sure".
+- `mossbell/out/`: the workspace built from it, with a result from every sibling skill in its own shape:
+  - `code/repo-a` to `code/repo-f`: six measure-code results. repo-a is an Unreal 5.3 game with Blueprint figures from the Blueprint counter (own Content folders only, template and bought folders excluded); repo-b is a Blueprint-heavy Unreal prototype (few lines of code, many Blueprint nodes); repo-c is a live Unity game and **repo-d a fork of it that shares 1,107 commits and 540 files**; repo-e holds the old Perforce server's code streams (changelists, people merged from accounts by hand); repo-f is a Python tool. Each has `commits.sha256.txt` and `own_files.sha256.txt` (hashed ids, one studio salt), so the manifest counts the fork's shared history and files once.
+  - `data/measure.json`: measure-data sources for email (a mailbox export), chat (Slack, a Discord community), tickets (Jira, with hashed resolved bug keys), analytics (a BigQuery export), a player database and a shared drive.
+  - `art/art-nas` (art and audio source) and `disk/build-server` (build logs, crash dumps, profiling captures).
+  - `systems.json`: systems counted by hand (the Perforce content depots, Confluence, the Google Workspace admin console, Jenkins history, Sentry, GameAnalytics, Steam, a CRM, finance, HR and IT service desk).
+  - `traceable.json`: six traceable-work counts with their methods; bug to fix is computed by `manifest` from the hashed ticket keys.
+  - `studio-data-assessment.md`: the manifest, with every block A to H filled in, then the counting definitions, the next inputs and the totals-only appendix.
+  - `check.txt` and `bundle.txt`: what `check` and `bundle` print.
 
-  ```bash
-  python3 scripts/studio.py init examples/lanternfish/out
-  python3 scripts/studio.py sheet examples/lanternfish/sheet/staff-by-year-filled.xlsx --out examples/lanternfish/out
-  python3 tests/fill_example.py examples/lanternfish/out      # synthetic statuses, connectors and one repo result (block-E row)
-  python3 scripts/studio.py check examples/lanternfish/out    # -> check.txt
-  python3 scripts/studio.py summary examples/lanternfish/out  # -> studio-summary.md
-  python3 scripts/studio.py bundle examples/lanternfish/out --date 2026-11-27   # -> bundle.txt (zip not committed)
-  ```
+Rebuild it with:
 
-  `code/repo-a/measure.json` stands in for a measure-code result in the labelled-number shape: one block-E code table row (SKILL.md section 8) for an Unreal prototype, with own LOC, Blueprints and Blueprint nodes (as the Blueprint counter reports them), commits, contributors, PRs, % merged, source and test files, first/last commit and own/excluded Content folders, each labelled. `code/repo-a/report.md` shows the same row as the block-E table with a Total row and the exclusions.
+```bash
+E=examples/mossbell/out
+rm -rf $E
+python3 scripts/studio.py init $E
+python3 scripts/studio.py sheet examples/mossbell/sheet/staff-by-year-filled.xlsx --out $E
+python3 tests/fill_example.py $E                               # synthetic sibling results, systems.json, traceable.json
+python3 scripts/studio.py manifest $E --date 2026-11-27        # -> studio-data-assessment.md
+python3 scripts/studio.py check $E > $E/check.txt              # every "Before finishing" check passes
+python3 scripts/studio.py bundle $E --date 2026-11-27 > $E/bundle.txt && rm $E/studio-bundle-*.zip
+```
 
-  `studio-summary.md` is what `summary` makes of the workspace: headline totals, the code table, the connectors check, staff by year from the sheet and every category's status. Communications, files, databases and art say "not measured" because this synthetic studio has only one code result; `tests/fill_measures.py` builds a fuller synthetic set (two more repos, a measure-data run, an art library and a disk scan) that the selftest summarises.
-
-The sheet was generated with `python3 scripts/build_templates.py --example examples/lanternfish/sheet` (with a measure-data clone next to this repository for the Tools tab).
+The sheet was generated with `python3 scripts/build_templates.py --example examples/mossbell/sheet` (needs openpyxl and measure-data's `docs/tools.json` for the Tools tab).

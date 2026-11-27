@@ -1,0 +1,319 @@
+{
+ "schema": "october.measure/v1",
+ "kind": "code",
+ "tool": "measure-code",
+ "tool_version": "0.6.0",
+ "mode": "full",
+ "status": "measured",
+ "estimate": false,
+ "status_reasons": [],
+ "label": "repo-b",
+ "tags": [
+  "project:prototype-g",
+  "connector:GitHub"
+ ],
+ "cutoff": "2025-01-01",
+ "cutoff_early": "2022-11-30",
+ "span": {
+  "first": "2024-03-11",
+  "last": "2025-01-24"
+ },
+ "git": {
+  "commits": 342,
+  "first_commit": "2024-03-11",
+  "last_commit": "2025-01-24",
+  "pre_cutoff_commits": 320,
+  "pre_cutoff_share": 0.936,
+  "pre_chatgpt_commits": 0,
+  "pre_chatgpt_share": 0.0,
+  "authors_human": 9,
+  "pr_merged_count": 120,
+  "fresh_upload": false
+ },
+ "tree": {
+  "source_files": 52
+ },
+ "tests": {
+  "test_files": 3
+ },
+ "cutoffs": {
+  "pre_2025": {
+   "date": "2025-01-01",
+   "count": 320,
+   "share": 0.936,
+   "label": "verified",
+   "unit": "commits"
+  },
+  "pre_chatgpt": {
+   "date": "2022-11-30",
+   "count": 0,
+   "share": 0.0,
+   "label": "verified",
+   "unit": "commits"
+  }
+ },
+ "people": {
+  "merged_people": 6,
+  "identities": 9,
+  "by_year": {
+   "2024": {
+    "unique_people": 6,
+    "active_person_months": 20
+   },
+   "2025": {
+    "unique_people": 4,
+    "active_person_months": 4
+   }
+  },
+  "persons": [
+   {
+    "key": "28bb99f337504910",
+    "tokens": ["28bb99f337504910", "853bc2f0eeb775fd"],
+    "months": [
+     "2024-03",
+     "2024-05",
+     "2024-06",
+     "2024-09",
+     "2024-11"
+    ],
+    "commits": 213
+   },
+   {
+    "key": "3c4ffb04779e68bb",
+    "tokens": ["3c4ffb04779e68bb", "9791f9c3732b1e9e"],
+    "months": [
+     "2024-03",
+     "2024-04",
+     "2024-08",
+     "2024-11",
+     "2024-12",
+     "2025-01"
+    ],
+    "commits": 53
+   },
+   {
+    "key": "62276e66cabf09d7",
+    "tokens": ["62276e66cabf09d7", "c8f78e008bb8b96b"],
+    "months": [
+     "2024-03",
+     "2024-09",
+     "2025-01"
+    ],
+    "commits": 152
+   },
+   {
+    "key": "3676b33741a9262c",
+    "tokens": ["3676b33741a9262c", "eab2d9043f75023e"],
+    "months": [
+     "2024-05",
+     "2024-07",
+     "2024-09",
+     "2024-12"
+    ],
+    "commits": 124
+   },
+   {
+    "key": "7adb8145e0840032",
+    "tokens": ["7adb8145e0840032", "a66001bd37e2bba3"],
+    "months": [
+     "2024-08",
+     "2024-09",
+     "2025-01"
+    ],
+    "commits": 7
+   },
+   {
+    "key": "2e602c1d1b929f86",
+    "tokens": ["2e602c1d1b929f86", "4c5937c7fa8cc98e"],
+    "months": [
+     "2024-09",
+     "2024-11",
+     "2025-01"
+    ],
+    "commits": 42
+   }
+  ],
+  "label": "estimated",
+  "link_salt_used": true,
+  "method": "commit authors without bots or agents, merged on email, GitHub noreply login and normalised name"
+ },
+ "ticket_refs": {
+  "commits_with_ref": 187,
+  "key_hashes": ["070b60b73a5797eb", "08996b309718d5be", "0bd2fa300e4bbebc", "0df063a4b3620ed1", "0e7d4828e56d9032", "0ed75e1fce4fa941", "11538084baf44c74", "12fd1aae759571f7", "16df1d54f25d2dd3", "17ac3b34d20936df", "18f7faada0c942f3", "193a5fb63655798f", "1b53156cede53114", "1c147de169c50976", "1e2813e4165cc7e6", "1ee4b146a3a138fc", "22455f66aac64a15", "2308445f16832526", "235670971585cb2a", "24cf4992ff608333", "2706242e0995336e", "28698590d274e2e9", "28698b2f8489294f", "29e381f6928514a7", "2d6197706d9ff531", "2db9db54a9657a3a", "2e3dec9b4d63c4dc", "2f2428dccb940cce", "3a77f1734c78892d", "3ba0650a457cfe91", "3c566c47f8591df1", "3caff1d25c71145e", "3f6b6503cacd8b44", "43be07dc25fa47b1", "45beabdfaba09534", "45e31a3afce62753", "46fc2894fefd533b", "492296e7e17a6553", "492c00ed915dbf36", "4a6b1e844ed970a2", "4cf5f7113c43d1bb", "4fa0965831a76b00", "502a56c90a8bc523", "5115172efb44647f", "511e577f1da44592", "51537c5e98ee47d8", "534bb0d065cc89d1", "5391cc05e710bd66", "552449be76c2499c", "552d08f6e2092453", "55ef9a70df1d281c", "55f7ab5dcf61d53e", "569d783922f3e0e9", "56c581991142edff", "5b03b6fc03a8b842", "602454154105bf74", "6311227ac5c958b7", "635cc98b2a69945e", "6384d210a7abad6f", "652808a5b8107cac", "6551172491d22bd6", "6624355bcc47d485", "69d38595fd95f2b4", "6a25554a083cb0b8", "6c04a231f25eb441", "702dee5e13659df6", "71ffb727db87c140", "74aa25e93b7d77b0", "7b362cf6d7961237", "7f04ccd61cb41984", "82fd119f49e9d3ac", "83f0964d39a25669", "84457016eb743dd4", "861f49383c00d668", "86d2eebe2d4d355d", "86f825466f38a52a", "873a2f67a9d0e759", "890a1846b4432886", "8a9217060136b4e5", "8dab902477a41c28", "901c029ca1489ae2", "902509fbd9e206aa", "907883ee72ee3f79", "90cbc7db059ebb50", "91623a6d146570f7", "918b0f1ab9e073de", "93034dbb03cab72e", "930d83a1f3e0628a", "96d44b6f76dd7d3f", "96f88d112c48bb31", "99fd582429232f64", "9a00954c7bf8effe", "9a4775038262eaa4", "9c210bd067f76191", "9c4873d9aac87f36", "9ed169d9ff2d3117", "a3a14eae26bcc6ee", "a57d34d305ae80d1", "a59d80cacee6032a", "a6ed82096fc8c588", "a79bba75d139de4c", "acad86a1d00bae61", "ad11ff324c916731", "b17bf91c161714c0", "b312a5721b94299c", "b38802774b27d4ae", "b48c624889eb6803", "b586b4aaf8696171", "b5a85536b7968382", "b637546987a64e8d", "b7b9172f311a2174", "ba7f4d08ae25a23a", "bcb4299a9e453fd8", "bf316463421c2346", "c10d7b6fac030046", "c830912993e1663a", "c85655a0ef5fef1a", "caeed1bc1211ba2a", "cb778b5f7b1bc93f", "cbb4b6dd0a89cd10", "cc424ea8d599409d", "ccdf968a237927bc", "ccfcebaeab02a419", "ce2828b232545b2d", "cef6d9488aa516e8", "cf90ec5566516333", "d0173c9cf90cd67f", "d4f9b993cca5e1db", "d5f15259f5455eae", "d626f7dd9698f05c", "d7c1ed31a36e5d3c", "d8334c8644d12592", "dc40e202f5c7d2c9", "de0bffc68d973b26", "de4a9c9541ab0f78", "de7ac6e93fe615ea", "df3864e6ca11ed9e", "e20c856368d9ddd2", "e51c3706c8b30716", "e7c47e90a34ca26d", "e926c85eac77f472", "ea0e079ad74ebdd7", "ebb0fa1539e85266", "ed140b6eb105e4ff", "f14e37660fd26d7f", "f5250b2405ce5aad", "f52caf831429874c", "f57be2da7bcb87e5", "f5da74d025813ca9", "fd54ff98a3cf35f5"],
+  "key_hashes_capped": false,
+  "label": "verified",
+  "link_salt_used": true,
+  "method": "non-merge commit messages naming a project key (ABC-123) or #123; keys are hashed"
+ },
+ "restrictions": {
+  "ownership": "own",
+  "ownership_basis": "self_reported",
+  "flags": {
+   "client_owned": {
+    "value": false,
+    "label": "self_reported"
+   },
+   "platform_nda": {
+    "value": null,
+    "label": "unknown"
+   },
+   "third_party_middleware": {
+    "value": true,
+    "label": "estimated",
+    "method": "vendored or plugin paths"
+   },
+   "secrets": {
+    "value": false,
+    "label": "estimated",
+    "method": "no credential-like file names"
+   }
+  }
+ },
+ "own_code": {
+  "own_loc": 2421,
+  "own_files": 38,
+  "by_language": {
+   "C++": 2421
+  },
+  "excluded": {
+   "build_rules": {
+    "files": 4,
+    "loc": 130
+   },
+   "template_content": {
+    "files": 11,
+    "loc": 980
+   },
+   "third_party_plugin": {
+    "files": 40,
+    "loc": 7300
+   }
+  },
+  "excluded_loc": 8410,
+  "unreal_projects": 1,
+  "engine_fork": false,
+  "studio_names_given": true,
+  "settled": true,
+  "content_folders": {
+   "total": 5,
+   "own": 4,
+   "template": 1,
+   "bought": 0,
+   "unsettled": 0
+  },
+  "assets_own": 2310,
+  "assets_excluded": 880,
+  "lfs_pointer_assets": 0,
+  "unsettled": {
+   "content_folders": 0,
+   "plugins": 0,
+   "copyright_holders_presumed": false,
+   "foreign_copyright_files": 0,
+   "non_cpp_code_in_unreal_loc": 0
+  },
+  "label": "verified",
+  "method": "non-blank lines including comments in code files, each distinct file content once, after the section 8 exclusions"
+ },
+ "engine_content": {
+  "files_by_type": {
+   "uasset": 2900,
+   "umap": 9,
+   "unity": 0,
+   "prefab": 0,
+   "tscn": 0
+  },
+  "files_label": "verified",
+  "counter": "count_blueprints.py (studio data assessment skill)",
+  "status": "counted",
+  "blueprints": 438,
+  "blueprint_nodes": 31380,
+  "own": {
+   "blueprints": 410,
+   "blueprint_nodes": 28600,
+   "level_blueprints": 6,
+   "level_blueprint_nodes": 1480
+  },
+  "excluded": {
+   "blueprints": 22,
+   "blueprint_nodes": 1300,
+   "level_blueprints": 0,
+   "level_blueprint_nodes": 0
+  },
+  "lfs_pointer": 0,
+  "cooked": 0,
+  "unreadable": 0,
+  "label": "verified",
+  "partial": false,
+  "method": "Blueprint graph nodes counted from package headers; identical Blueprints counted once"
+ },
+ "perforce": {
+  "status": "not_requested"
+ },
+ "code_table": {
+  "project": "Prototype G",
+  "type": "prototype",
+  "type_label": "self_reported",
+  "engine": "unreal 5.3",
+  "vcs": "git",
+  "own_loc": 2421,
+  "primary_language": "C++",
+  "blueprints": 438,
+  "blueprint_nodes": 31380,
+  "commits": 342,
+  "contributors_people": 6,
+  "prs_merged": 120,
+  "prs_total": null,
+  "pct_merged": null,
+  "source_files": 52,
+  "test_files": 3,
+  "first_commit": "2024-03-11",
+  "last_commit": "2025-01-24",
+  "assets_own": 2310,
+  "assets_excluded": 880
+ },
+ "labels": {
+  "git.commits": {
+   "label": "verified"
+  },
+  "own_code.own_loc": {
+   "label": "verified"
+  },
+  "tests.test_files": {
+   "label": "verified"
+  },
+  "people.merged_people": {
+   "label": "estimated",
+   "method": "identities merged on email, login and name"
+  },
+  "code_table.prs_total": {
+   "label": "unknown",
+   "method": "only merged PRs are visible in git history"
+  },
+  "code_table.pct_merged": {
+   "label": "unknown",
+   "method": "needs the hosting service's PR list"
+  },
+  "own_code.assets_own": {
+   "label": "estimated",
+   "method": "asset files outside excluded folders"
+  },
+  "perforce.submitted_changes": {
+   "label": "not_applicable",
+   "method": "not requested"
+  }
+ },
+ "commit_ids": {
+  "status": "written",
+  "reason": null,
+  "file": "commits.sha256.txt",
+  "count": 342,
+  "p4_changes": 0,
+  "own_files_file": "own_files.sha256.txt",
+  "own_files": 38,
+  "salt_fingerprint": "30f8670528b5",
+  "salt_source": "studio salt file",
+  "hash": "first 16 hex characters of sha256(salt|kind|id); the salt never leaves this machine",
+  "label": "verified",
+  "method": "one line per commit in the measured history and per submitted Perforce changelist"
+ }
+}

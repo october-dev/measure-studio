@@ -1,0 +1,13 @@
+categories: inspected 16, exists_inaccessible 0, self_reported 2, confirmed_not_used 0, unknown 0
+labelled JSON files checked: 13
+warning: studio-data-assessment.md: a table row has both 0 and 'unknown'; check the 0 is a real zero
+Before finishing (SKILL.md):
+  PASS  1. Unknowns are not zeros; estimates are not shown as counts; a partial export is not a studio total.
+  PASS  2. Every category in section 2 has a status, and every project has an ownership flag.
+  PASS  3. Client-owned, platform-NDA, middleware and personal data are flagged, not silently counted or dropped.
+  PASS  4. Code figures are own code only (section 8), with Perforce streams counted once, every script flag settled, and bought or template Content folders excluded.
+  PASS  5. Blueprint-heavy projects show Blueprints and nodes, never a bare 0 lines of code.
+  PASS  6. Contributors are people, not accounts (the same email under two names is one person).
+  PASS  7. Traceable-work counts state their method.
+  PASS  8. The manifest contains no names, raw content or credentials.
+check OK

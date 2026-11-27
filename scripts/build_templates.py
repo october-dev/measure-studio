@@ -39,65 +39,74 @@ EXTRA_TOOLS = [
 COVERED_ELSEWHERE = {"GA4 / BigQuery", "Meta Ads", "Google Ads", "Cloudflare R2"}
 N_PROJECT_ROWS = 40
 
-# A fully made-up studio for the example: "Lanternfish Interactive" does not exist.
-EXAMPLE_STAFF = {
-    2014: [3, 3, 0, 0, 0, 0, 2.1, "Verified", "Founding year; payroll export"],
-    2015: [6, 4, 0, 1, 1, 0, 4.8, "Verified", "Payroll export"],
-    2016: [11, 6, 1, 2, 2, 0, 8.9, "Verified", "Payroll export and contractor invoices"],
-    2017: [18, 8, 3, 2, 3, 2, 14.2, "Verified", "Payroll, invoices; outsourced art partner listed people in our tracker"],
-    2018: [24, 9, 5, 3, 4, 3, 19.5, "Verified", "Payroll, invoices"],
-    2019: [27, 10, 6, 3, 4, 4, 22.0, "Estimated", "Payroll for staff; contractor months estimated from invoice counts"],
-    2020: [22, 9, 6, 2, 3, None, 18.4, "Estimated", "Outsourcing partner headcount not known; averages from monthly snapshots"],
-    2021: [20, 9, 5, 2, 4, None, 17.1, "Self-reported", "From the founders' records"],
-    2022: [None, None, None, None, None, None, None, "Unknown", "HR system migration; records being recovered"],
-    2023: [17, 8, 4, 2, 3, 0, 14.6, "Verified", "HR system export"],
-    2024: [15, 7, 4, 1, 3, 0, 13.0, "Verified", "HR system export"],
-    2025: [14, 7, 3, 1, 3, 0, 12.2, "Verified", "HR system export"],
-    2026: [12, 6, 3, 1, 2, 0, 10.4, "Verified", "HR system export, year to date"],
+# A fully made-up studio for the example: "Mossbell Studios" does not exist; every figure is invented.
+EXAMPLE_STAFF = {  # unique, FT US, FT non-US, contractor US, contractor non-US, outsourced, avg, avg FT, avg contractor
+    2011: [4, 3, 0, 1, 0, 0, 2.9, 2.4, 0.5, "Verified", "Founding year; payroll export"],
+    2012: [7, 5, 0, 1, 1, 0, 5.6, 4.6, 1.0, "Verified", "Payroll export"],
+    2013: [11, 7, 1, 2, 1, 0, 8.8, 6.9, 1.9, "Verified", "Payroll export and contractor invoices"],
+    2014: [15, 9, 2, 2, 2, 0, 12.1, 9.4, 2.7, "Verified", "Payroll export and contractor invoices"],
+    2015: [19, 10, 3, 3, 3, 0, 15.7, 11.8, 3.9, "Verified", "Payroll export and contractor invoices"],
+    2016: [27, 12, 6, 3, 4, 2, 22.4, 16.1, 6.3, "Verified", "Payroll, invoices; a porting team joined in an acquisition"],
+    2017: [33, 14, 8, 4, 4, 3, 27.0, 19.6, 7.4, "Verified", "Payroll, invoices; outsourced art partner listed its people in our tracker"],
+    2018: [38, 15, 9, 4, 5, 5, 31.2, 21.9, 9.3, "Verified", "Payroll, invoices, tracker accounts of the art partner"],
+    2019: [41, 16, 10, 4, 5, 6, 33.8, 23.5, 10.3, "Estimated", "Payroll for staff; contractor months estimated from invoice counts"],
+    2020: [36, 15, 9, 3, 5, None, 30.1, 22.0, 8.1, "Estimated", "Outsourcing partner headcount not known; averages from monthly snapshots"],
+    2021: [31, 14, 8, 3, 4, None, 26.4, 19.8, 6.6, "Self-reported", "From the founders' records"],
+    2022: [None, None, None, None, None, None, None, None, None, "Unknown", "HR system migration; records being recovered"],
+    2023: [27, 12, 7, 3, 5, 0, 23.5, 17.2, 6.3, "Verified", "HR system export"],
+    2024: [25, 11, 7, 2, 5, 0, 21.8, 16.4, 5.4, "Verified", "HR system export"],
+    2025: [24, 11, 6, 2, 5, 0, 20.9, 15.6, 5.3, "Verified", "HR system export"],
+    2026: [23, 10, 6, 2, 5, 0, 19.1, 14.3, 4.8, "Verified", "HR system export, year to date"],
 }
 EXAMPLE_FACTS = {
-    "founded": (2014, "Verified", "Company registration"),
+    "studio_name": ("Mossbell Studios", "Verified", "Invented for this example"),
+    "founded": (2011, "Verified", "Company registration"),
     "former_names": ("1", "Self-reported", "One former trading name"),
-    "model_own_ip_pct": (45, "Estimated", "Share of staff-months per project type"),
-    "model_work_for_hire_pct": (35, "Estimated", "Share of staff-months per project type"),
-    "model_porting_pct": (10, "Estimated", "Share of staff-months per project type"),
+    "model_own_ip_pct": (50, "Estimated", "Share of staff-months per project type"),
+    "model_work_for_hire_pct": (25, "Estimated", "Share of staff-months per project type"),
+    "model_porting_pct": (15, "Estimated", "Share of staff-months per project type"),
     "model_outsourcing_pct": (5, "Estimated", "Share of staff-months per project type"),
     "model_publishing_pct": (0, "Verified", "Never published third-party games"),
     "model_live_ops_pct": (5, "Estimated", "Share of staff-months per project type"),
-    "peak_headcount": (27, "Verified", "2019"),
+    "peak_headcount": (41, "Verified", "2019"),
     "peak_headcount_year": (2019, "Verified", ""),
-    "current_headcount": (12, "Verified", "HR system"),
-    "engines_used": ("Unity 2018-2022, Unreal 4.27 and 5.3, in-house 2D engine", "Self-reported", ""),
+    "current_headcount": (23, "Verified", "HR system"),
+    "engines_used": ("Unreal 4.27 and 5.3, Unity 2019.4 to 2021.3, in-house C++ engine (2011-2018), Godot 4.2 (one jam)",
+                     "Self-reported", ""),
+    "history_events": ("porting team acquired in 2016; on-premise Perforce server retired for GitHub in 2019; "
+                       "HR system migrated in 2022", "Self-reported", ""),
 }
 EXAMPLE_PROJECTS = [
-    ["Game A", "own game", "Unity 2019.4", "PC, Switch", "puzzle platformer", "shipped", "2015-02", "2018-06", 14, "own", "Verified"],
-    ["Game B", "client game", "Unreal 4.27", "PC, PS5, Xbox", "action RPG", "shipped", "2018-09", "2021-11", 12, "client-owned", "Verified"],
-    ["Game C", "own game", "Unity 2021.3", "iOS, Android", "casual merge", "live", "2021-03", None, 9, "own", "Self-reported"],
-    ["Port D", "client game", "Unity 2020.3", "Switch", "racing", "shipped", "2020-01", "2020-10", 4, "client-owned", "Verified"],
-    ["Prototype E", "prototype", "Unreal 5.3", "PC", "survival", "cancelled", "2023-04", "2024-02", 6, "own", "Verified"],
-    ["Jam F", "game jam", "Godot 4.1", "PC", "arcade", "prototype", "2023-08", "2023-08", 5, "own", "Self-reported"],
-    ["Tool G", "tool", "Python, Qt", "Windows", "level pipeline", "live", "2016-05", None, 2, "own", "Self-reported"],
-    ["Engine H", "engine", "C++ in-house 2D", "PC, mobile", "2D engine", "shipped", "2014-06", "2019-12", 3, "unclear", "Self-reported"],
+    ["Game A", "own game", "Unreal 5.3", "PC, PS5, Xbox Series", "action adventure", "shipped", "2019-03", "2023-10", 24, "own", "Verified"],
+    ["Game C", "client game", "Unity 2019.4", "iOS, Android", "casual puzzle", "shipped", "2016-06", "2019-02", 12, "client-owned", "Verified"],
+    ["Game D", "own game", "In-house C++ engine", "PC", "strategy", "shipped", "2011-05", "2016-11", 14, "own", "Verified"],
+    ["Engine E", "engine", "In-house C++ engine", "PC, mobile", "2D/3D engine", "shipped", "2011-03", "2018-12", 5, "own", "Verified"],
+    ["Game F", "own game", "Unity 2021.3", "iOS, Android, Switch", "casual merge", "live", "2021-04", None, 11, "own", "Verified"],
+    ["Prototype G", "prototype", "Unreal 5.3", "PC", "survival", "cancelled", "2024-03", "2025-01", 6, "own", "Verified"],
+    ["Jam H", "game jam", "Godot 4.2", "PC", "arcade", "prototype", "2024-08", "2024-08", 4, "own", "Self-reported"],
+    ["Tool J", "tool", "Python, Qt", "Windows", "build and asset pipeline", "live", "2014-02", None, 3, "own", "Verified"],
+    ["Port K", "client game", "Unity 2020.3", "Switch", "racing", "shipped", "2020-02", "2020-11", 5, "client-owned", "Verified"],
+    ["Co-dev M", "client game", "Unreal 4.27", "PC, PS5", "shooter", "shipped", "2020-06", "2022-09", 9, "unclear", "Self-reported"],
 ]
 EXAMPLE_SYSTEMS = {
-    "source_control": ("Perforce (2014-2019), GitHub + LFS (2019-)", "Inspected", "2014-2026", "Old Perforce server on a backup drive"),
-    "work_tracking": ("Jira, Trello (early)", "Self-reported", "2015-2026", ""),
-    "design_knowledge": ("Confluence, Google Docs", "Self-reported", "2016-2026", "Page history kept in Confluence"),
-    "builds_ci": ("Jenkins, GitHub Actions", "Exists but inaccessible", "2017-2026", "Old Jenkins box powered off"),
-    "crash_reports": ("Sentry, Crashlytics", "Self-reported", "2019-2026", ""),
-    "profiling": ("Unreal Insights, Unity Profiler", "Self-reported", "2018-2024", ""),
-    "telemetry": ("GameAnalytics, Firebase", "Self-reported", "2021-2026", ""),
-    "qa_playtest": ("Spreadsheets, certification reports", "Self-reported", "2016-2025", "Cert reports for client projects"),
-    "art_source": ("Photoshop, Blender, Substance", "Inspected", "2014-2026", ""),
-    "engine_content": ("Unity scenes, Unreal assets", "Inspected", "2015-2026", ""),
-    "audio": ("FMOD, WAV source", "Self-reported", "2016-2026", ""),
-    "narrative_localisation": ("Ink, spreadsheets", "Self-reported", "2018-2026", ""),
-    "production_client": ("Excel milestone schedules, contracts", "Self-reported", "2017-2024", ""),
-    "communication": ("Google Workspace, Slack, Discord (internal)", "Self-reported", "2014-2026", ""),
-    "player_support_community": ("Discord community, store reviews", "Self-reported", "2021-2026", ""),
-    "liveops_backend": ("Firebase, PlayFab", "Self-reported", "2021-2026", ""),
-    "business_systems": ("Xero", "Self-reported", "2016-2026", "Staff personal data: excluded"),
-    "servers_storage": ("NAS, two backup drives", "Inspected", "2014-2026", ""),
+    "source_control": ("Perforce (2011-2019), GitHub + LFS (2019-)", "Inspected", "2011-2026", "Old Perforce server kept read-only"),
+    "work_tracking": ("Jira, Trello (early)", "Inspected", "2014-2026", ""),
+    "design_knowledge": ("Confluence, Google Docs", "Inspected", "2013-2026", "Page history kept in Confluence"),
+    "builds_ci": ("Jenkins (to 2023), GitHub Actions", "Inspected", "2017-2026", "Jenkins history exported before retirement"),
+    "crash_reports": ("Sentry, Unreal Crash Reporter", "Inspected", "2019-2026", ""),
+    "profiling": ("Unreal Insights, Unity Profiler, PIX", "Inspected", "2018-2026", "Captures on the build server"),
+    "telemetry": ("GameAnalytics, BigQuery", "Inspected", "2021-2026", ""),
+    "qa_playtest": ("Spreadsheets, certification reports", "Self-reported", "2014-2026", "Cert reports for client projects"),
+    "art_source": ("Photoshop, Maya, Blender, Substance, ZBrush", "Inspected", "2011-2026", ""),
+    "engine_content": ("Unreal assets, Unity scenes", "Inspected", "2016-2026", ""),
+    "audio": ("FMOD, WAV source", "Inspected", "2013-2026", ""),
+    "narrative_localisation": ("Ink, spreadsheets", "Inspected", "2016-2026", ""),
+    "production_client": ("Excel milestone schedules, contracts", "Self-reported", "2014-2024", ""),
+    "communication": ("Google Workspace, Slack, Discord", "Inspected", "2011-2026", ""),
+    "player_support_community": ("Discord community, store reviews", "Inspected", "2021-2026", ""),
+    "liveops_backend": ("PlayFab, Firebase", "Inspected", "2021-2026", ""),
+    "business_systems": ("Xero, HubSpot, HR system, IT service desk", "Inspected", "2012-2026", "Staff personal data: counts only"),
+    "servers_storage": ("NAS, build server, two backup drives", "Inspected", "2011-2026", ""),
 }
 
 
@@ -118,27 +127,31 @@ def tool_rows(tools_json):
 
 # Synthetic answers for the example sheet (Tool -> used, years, where, access, notes). Paths are made up.
 EXAMPLE_TOOLS = {
-    "Slack": ("Yes", "2016-2026", "Exports/slack-export-2026.zip", "export file ready", "Workspace admin export"),
-    "Jira": ("Yes", "2015-2026", "Admin console (cloud site)", "API key in local secrets file", ""),
-    "Confluence": ("Yes", "2016-2026", "Admin console (cloud site)", "API key in local secrets file", "Page history kept"),
+    "Slack": ("Yes", "2015-2026", "Exports/slack-export-2026.zip", "export file ready", "Workspace admin export"),
+    "Discord": ("Yes", "2018-2026", "Exports/discord-community.zip", "export file ready", "Community server"),
+    "Google Workspace": ("Yes", "2011-2026", "Admin console", "admin login needed", "Mail exported with the admin tool"),
+    "Jira": ("Yes", "2014-2026", "Admin console (cloud site)", "API key in local secrets file", ""),
+    "Confluence": ("Yes", "2013-2026", "Admin console (cloud site)", "API key in local secrets file", "Page history kept"),
     "GitHub": ("Yes", "2019-2026", "API (organisation)", "API key in local secrets file", "Read-only token"),
-    "Google Workspace": ("Yes", "2014-2026", "Admin console", "admin login needed", ""),
-    "Discord": ("Yes", "2018-2026", "", "OAuth login", "Internal server and community server"),
-    "GameAnalytics": ("Yes", "2021-2026", "API (export)", "API key in local secrets file", ""),
-    "Firebase": ("Yes", "2021-2026", "Admin console", "API key in local secrets file", "Service account file"),
-    "PlayFab": ("Yes", "2021-2026", "Admin console", "admin login needed", ""),
-    "Steam": ("Yes", "2016-2026", "Admin console (partner site)", "admin login needed", ""),
+    "Perforce": ("Yes", "2011-2019", "Admin console (old server, read-only)", "admin login needed", ""),
+    "Jenkins": ("Yes", "2017-2023", "Exports/jenkins-history.json", "export file ready", "Exported before retirement"),
+    "GameAnalytics": ("Yes", "2021-2026", "API (export to BigQuery)", "API key in local secrets file", ""),
+    "BigQuery": ("Yes", "2021-2026", "API", "API key in local secrets file", "Read-only service account"),
+    "PlayFab": ("Yes", "2021-2026", "Exports/players-db.sql.gz", "export file ready", ""),
+    "Firebase": ("Yes", "2021-2026", "Admin console", "admin login needed", "Push notifications only"),
+    "Sentry": ("Yes", "2019-2026", "API", "API key in local secrets file", ""),
+    "Steam": ("Yes", "2013-2026", "Admin console (partner site)", "admin login needed", ""),
     "Google Play Console": ("Yes", "2021-2026", "Admin console", "not available", "Owner account not reachable yet"),
     "App Store Connect": ("Yes", "2021-2026", "Admin console", "not available", "Owner account not reachable yet"),
-    "AdMob": ("Yes", "2021-2026", "Admin console", "OAuth login", ""),
-    "Sentry": ("Yes", "2019-2026", "API", "API key in local secrets file", ""),
-    "Xero": ("Yes", "2016-2026", "Admin console", "admin login needed", "Staff personal data: counts only"),
-    "Trello": ("Not sure", "2015-2017", "", "", "Used early on; board owner unclear"),
+    "Xero": ("Yes", "2012-2026", "Admin console", "admin login needed", "Staff personal data: counts only"),
+    "HubSpot": ("Yes", "2018-2026", "API", "API key in local secrets file", ""),
+    "Trello": ("Not sure", "2012-2014", "", "", "Used early on; board owner unclear"),
     "Unity Ads": ("Not sure", "", "", "", ""),
     "Mixpanel": ("No", "", "", "", ""),
     "Amplitude": ("No", "", "", "", ""),
     "Supabase": ("No", "", "", "", ""),
     "Notion": ("No", "", "", "", ""),
+    "AdMob": ("No", "", "", "", ""),
 }
 
 
@@ -171,13 +184,14 @@ def build(tool_list, example=False):
         ws.cell(row=ws.max_row, column=1).alignment = Alignment(wrap_text=True, vertical="top")
 
     ws = wb.create_sheet(S.SHEET_NAMES["staff"])
-    header(ws, [h for _, h, _ in S.STAFF_COLUMNS], [8, 12, 12, 14, 16, 18, 16, 14, 14, 60])
+    header(ws, [h for _, h, _ in S.STAFF_COLUMNS], [8, 12, 12, 14, 16, 18, 16, 14, 14, 16, 14, 60])
     years = sorted(EXAMPLE_STAFF) if example else S.STAFF_YEARS
     for y in years:
-        row = [y] + (EXAMPLE_STAFF[y] if example else [None] * 9)
+        row = [y] + (EXAMPLE_STAFF[y] if example else [None] * (len(S.STAFF_COLUMNS) - 1))
         ws.append(row)
     last = ws.max_row
-    dropdown(ws, S.SHEET_LABELS, f"I2:I{last + 20}")
+    col = chr(65 + [k for k, _, _ in S.STAFF_COLUMNS].index("label"))
+    dropdown(ws, S.SHEET_LABELS, f"{col}2:{col}{last + 20}")
 
     ws = wb.create_sheet(S.SHEET_NAMES["facts"])
     header(ws, S.FACT_HEADERS, [48, 40, 16, 50])

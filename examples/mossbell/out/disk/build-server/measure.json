@@ -1,0 +1,45 @@
+{
+ "schema": "october.measure/v1",
+ "kind": "disk",
+ "tool": "measure-disk",
+ "label": "build-server",
+ "span": {
+  "first": "2017-02-01",
+  "last": "2026-11-04"
+ },
+ "totals": {
+  "files_scanned": 1920000,
+  "bytes_scanned": 7200000000000
+ },
+ "categories": {
+  "documents": {
+   "label": "Documents",
+   "files": 18200,
+   "bytes": 21000000000
+  }
+ },
+ "studio": {
+  "build_ci": {
+   "build_logs": 48200
+  },
+  "crash_dumps": {
+   "dumps": 3140
+  },
+  "profiling": {
+   "captures": 412
+  },
+  "qa_cert_docs": 86
+ },
+ "labels": {
+  "totals.files_scanned": {
+   "label": "verified"
+  },
+  "totals.bytes_scanned": {
+   "label": "verified"
+  },
+  "studio": {
+   "label": "estimated",
+   "method": "file names and extensions"
+  }
+ }
+}

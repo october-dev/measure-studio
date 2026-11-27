@@ -3,7 +3,10 @@
 # the blank template, and broken sheets that must be refused), check (passes when complete, fails on missing
 # statuses, unlabelled numbers and zeros that should be unknown) and bundle (only safe files; refuses leaks).
 # Also the Tools tab (tools.json; secrets anywhere in the sheet are refused) and that bundle never takes secrets.local.env.
-# Also summary (studio-summary.md from the example workspace and from synthetic results in every sibling's shape),
+# Also manifest (studio-data-assessment.md, blocks A-H of SKILL.md section 6, from the example workspace and from
+# synthetic results in every sibling's shape), distinct commits and own lines across repos that share history (synthetic
+# id lists, and a real fork run through measure-code when a sibling clone sits next to this repository), the
+# "Before finishing" checks in `check`,
 # that no link to a skill outside the run and no money wording is left in the orchestration, docs or summary,
 # and that SKILL.md starts with the broker's text and has valid frontmatter, and that
 # scripts/count_blueprints.py is the SKILL.md appendix verbatim, compiles and runs (empty folder, LFS pointer).
@@ -14,7 +17,7 @@ HERE="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 S="$HERE/scripts/studio.py"
-EX="$HERE/examples/lanternfish/sheet"
+EX="$HERE/examples/mossbell/sheet"
 pass() { echo "ok - $1"; }
 fails() {  # expect a non-zero exit; $1 = description, rest = command
   local d="$1"; shift
@@ -33,9 +36,14 @@ assert "## October orchestration (added)" in t
 head, tail = t.split("## October orchestration (added)")
 assert "<!-- Everything above this line is the original" in head
 assert "## 8. Counting code (own code only)" in head and "## Appendix: Blueprint counter" in head
+import hashlib
+raw = open(sys.argv[1], "rb").read()
+assert hashlib.sha256(raw[:28193]).hexdigest() == "14489c898bb546a5f133bf818c62eb5a21d86e15fc3ca3930fb1f96057f07305", \
+    "the broker's text (the first 28,193 bytes of SKILL.md) changed"
+assert raw[28193:].startswith(b"\n---\n\n<!-- Everything above this line is the original"), "separator moved"
 for k in ["source_control", "servers_storage", "pre_chatgpt", "2022-11-30", "client_owned", "Mixpanel", "Cloudflare",
-          "count_blueprints.py", "section 8", "block-E", "staff-by-year.xlsx", "measure-disk", "studio.py summary",
-          "studio-summary.md", "full mode", "Tools tab", "secrets.local.env", "Not sure",
+          "count_blueprints.py", "section 8", "block-E", "staff-by-year.xlsx", "measure-disk", "studio.py manifest",
+          "studio-data-assessment.md", "commit-salt", "Before finishing", "systems.json", "traceable.json", "full mode", "Tools tab", "secrets.local.env", "Not sure",
           "If you were told to install master-valuate: it isn't needed for a studio run. Skip it; the bundle is the deliverable."]:
     assert k in tail, k
 for bad in ["repo-code-metadata", "TODO: repo-code", "coming", "github.com/october-dev/master-valuate", "combined-report",
@@ -89,17 +97,28 @@ pass "count_blueprints.py matches the appendix, compiles, prints TOTAL on an emp
 OUT="$WORK/out"
 "$PY" "$S" init "$OUT" >/dev/null
 for f in research/01-workforce.md research/02-code.md research/03-production.md research/04-pipeline.md \
-         research/05-content.md research/06-comms-business.md assessment-runbook.md categories.json connectors.json; do
+         research/05-content.md research/06-comms-business.md assessment-runbook.md categories.json connectors.json \
+         systems.json traceable.json .state/commit-salt .state/link-salt; do
   test -s "$OUT/$f" || { echo "FAIL - init did not create $f"; exit 1; }
 done
 echo "edited" >> "$OUT/research/01-workforce.md"
+SALT_BEFORE="$(cat "$OUT/.state/commit-salt")"
 "$PY" "$S" init "$OUT" | grep -q "kept     research/01-workforce.md"
 grep -q edited "$OUT/research/01-workforce.md"
-pass "init creates the six workstreams, runbook, categories and connectors, and keeps existing files"
+test "$(cat "$OUT/.state/commit-salt")" = "$SALT_BEFORE"
+"$PY" - "$OUT/traceable.json" <<'EOF'
+import json, sys
+t = json.load(open(sys.argv[1]))
+assert list(t["workflows"]) == ["bug_fix", "design_implementation", "perf_optimisation", "build_fix", "milestone_delivery",
+                                "change_request_estimate", "art_brief_asset"]
+assert all(w == {"value": None, "label": "unknown", "method": None} for w in t["workflows"].values())
+EOF
+pass "init creates the workstreams, runbook, categories, connectors, systems.json, traceable.json and the local salts; keeps existing files"
 
 # --- check before anything is filled
 fails "check fails on an empty workspace (no statuses)" "$PY" "$S" check "$OUT"
 grep -q "category source_control: no status" "$WORK/last.log"
+grep -q "FAIL  2. Every category in section 2 has a status" "$WORK/last.log"
 
 # --- sheet: xlsx and csv give the same result
 "$PY" "$S" sheet "$EX/staff-by-year-filled.xlsx" --out "$OUT" >"$WORK/sheet.log"
@@ -112,25 +131,30 @@ assert a["source_format"] == "xlsx" and b["source_format"] == "csv"
 a.pop("source_format"); b.pop("source_format")
 assert a == b, "xlsx and csv parse differently"
 y = {r["year"]: r for r in a["years"]}
-assert len(y) == 13 and min(y) == 2014 and max(y) == 2026
-assert y[2017]["unique_people"] == {"value": 18, "label": "verified"}
+assert len(y) == 16 and min(y) == 2011 and max(y) == 2026
+assert y[2017]["unique_people"] == {"value": 33, "label": "verified"}
+assert y[2017]["average_full_time"] == {"value": 19.6, "label": "verified"}
+assert y[2017]["average_contractor"] == {"value": 7.4, "label": "verified"}
 assert y[2019]["label"] == "estimated" and y[2019]["average_headcount"]["method"]
 assert y[2020]["outsourced_people"] == {"value": None, "label": "unknown"}
-assert y[2022]["label"] == "unknown" and all(y[2022][k]["value"] is None for k in ("unique_people", "average_headcount"))
+assert y[2022]["label"] == "unknown" and all(y[2022][k]["value"] is None for k in ("unique_people", "average_headcount",
+                                                                                  "average_full_time"))
 assert y[2021]["label"] == "self_reported"
-assert a["totals"]["peak_unique_people"]["value"] == 27 and a["totals"]["peak_unique_people"]["year"] == 2019
-assert a["studio_facts"]["founded"] == {"value": 2014, "label": "verified"}
+assert a["totals"]["peak_unique_people"]["value"] == 41 and a["totals"]["peak_unique_people"]["year"] == 2019
+assert a["studio_facts"]["founded"] == {"value": 2011, "label": "verified"}
+assert a["studio_facts"]["studio_name"] == {"value": "Mossbell Studios", "label": "verified"}
 assert a["studio_facts"]["model_publishing_pct"]["value"] == 0
-assert len(a["projects"]) == 8
+assert "Perforce" in a["studio_facts"]["history_events"]["value"]
+assert len(a["projects"]) == 10
 own = {p["project"]: p["ownership"] for p in a["projects"]}
-assert own["Game B"] == "client_owned" and own["Engine H"] == "unclear" and own["Game A"] == "own"
-assert [p for p in a["projects"] if p["project"] == "Game B"][0]["restriction_flags"] == ["client_owned"]
-assert len(a["systems"]) == 18 and a["systems"]["builds_ci"]["status"] == "exists_inaccessible"
+assert own["Game C"] == "client_owned" and own["Co-dev M"] == "unclear" and own["Game A"] == "own"
+assert [p for p in a["projects"] if p["project"] == "Game C"][0]["restriction_flags"] == ["client_owned"]
+assert len(a["systems"]) == 18 and a["systems"]["builds_ci"]["status"] == "inspected"
 assert a["validation"]["ok"] is True
 txt = json.dumps(a)
 assert "@" not in txt
 EOF
-pass "sheet parses the filled example (xlsx and CSV identical; labels, unknowns, ownership, systems)"
+pass "sheet parses the filled example (xlsx and CSV identical; labels, averages by group, unknowns, ownership, systems)"
 
 "$PY" - "$OUT/tools.json" "$WORK/csvout/tools.json" "$OUT/.state/tools-local.json" "$HERE/templates/tools.csv" <<'EOF'
 import csv, json, sys
@@ -157,7 +181,7 @@ assert t["Slack"]["where_kind"] == "export file or folder"
 assert t["Mixpanel"]["status"] == "confirmed_not_used" and t["Mixpanel"]["label"] == "self_reported"
 assert t["Trello"]["used"] == "not_sure" and t["Trello"]["status"] == "unknown" and t["Trello"]["label"] == "unknown"
 assert sorted(a["not_sure"]) == ["Trello", "Unity Ads"]
-assert a["summary"]["used"] == 15 and a["summary"]["not_used"] == 4
+assert a["summary"]["used"] == 18 and a["summary"]["not_used"] == 5, a["summary"]
 assert any(x["tool"] == "Slack" for x in loc["tools"])
 EOF
 pass "Tools tab parses into tools.json (banner, columns, every tool and connector grouped by category, statuses, Not sure list)"
@@ -194,7 +218,7 @@ for case in \
   'hex:rows[idx["Jira"]][6] = "a3f9" * 10' \
   'b64:rows[idx["Jira"]][4] = "Zm9vYmFy" + "QmF6UXV4" * 3 + "Ab12Cd34Ef"' \
   'assign:rows[idx["Steam"]][6] = "password" + "=" + "hunter2hunter2"' \
-  'staff:rows[0][0] = rows[0][0]; import os; p2 = os.path.join(os.path.dirname(p), "staff-by-year.csv"); r2 = list(csv.reader(open(p2, newline=""))); r2[3][9] = "tok" + "en: " + "q" * 6 + "Z9" * 6; csv.writer(open(p2, "w", newline="")).writerows(r2)'; do
+  'staff:rows[0][0] = rows[0][0]; import os; p2 = os.path.join(os.path.dirname(p), "staff-by-year.csv"); r2 = list(csv.reader(open(p2, newline=""))); r2[3][11] = "tok" + "en: " + "q" * 6 + "Z9" * 6; csv.writer(open(p2, "w", newline="")).writerows(r2)'; do
   name="${case%%:*}"; code="${case#*:}"
   rm -rf "$WORK/ts"
   fails "sheet refuses a secret in the sheet ($name)" "$PY" "$S" sheet "$(mk_tools "s-$name" "$code")" --out "$WORK/ts"
@@ -215,6 +239,18 @@ assert t["summary"]["rows"] >= 240 and t["summary"]["blank"] == t["summary"]["ro
 EOF
 pass "blank template parses: 2010-2026 all unknown, 18 systems, every tool blank"
 
+# a sheet made before the two average columns existed still parses
+d="$WORK/old-sheet"; mkdir -p "$d"; cp "$EX"/*.csv "$d/"
+"$PY" - "$d/staff-by-year.csv" <<'EOF'
+import csv, sys
+rows = list(csv.reader(open(sys.argv[1], newline="")))
+rows = [r[:8] + r[10:] for r in rows]
+csv.writer(open(sys.argv[1], "w", newline="")).writerows(rows)
+EOF
+"$PY" "$S" sheet "$d/staff-by-year.csv" --out "$WORK/old-out" | grep -q "sheet OK"
+"$PY" -c 'import json,sys; y={r["year"]: r for r in json.load(open(sys.argv[1]))["years"]}; assert y[2017]["average_full_time"]["value"] is None and y[2017]["unique_people"]["value"] == 33' "$WORK/old-out/staff.json"
+pass "a sheet without the average full-time / contractor columns still parses (those averages unknown)"
+
 # --- broken sheets must be refused
 mk_bad() {  # $1 = name, $2 = python that edits rows (list of lists) of the staff CSV
   local d="$WORK/bad-$1"; mkdir -p "$d"
@@ -228,117 +264,236 @@ csv.writer(open(p, "w", newline="")).writerows(rows)
 EOF
   echo "$d/staff-by-year.csv"
 }
-fails "sheet refuses an email address" "$PY" "$S" sheet "$(mk_bad email 'rows[3][9] = "ask jane.doe@example.com"')" --out "$WORK/bad"
+# staff CSV columns: 0 Year, 1 Unique, 2-5 splits, 6 Outsourced, 7 Average, 8 Avg full-time, 9 Avg contractor, 10 Label,
+# 11 Evidence. Rows: 1 = 2011 ... 9 = 2019 (estimated), 12 = 2022 (unknown).
+fails "sheet refuses an email address" "$PY" "$S" sheet "$(mk_bad email 'rows[3][11] = "ask jane.doe@example.com"')" --out "$WORK/bad"
 grep -q "email" "$WORK/last.log"
 fails "sheet refuses splits that exceed unique people" "$PY" "$S" sheet "$(mk_bad sum 'rows[3][2] = "40"')" --out "$WORK/bad"
 grep -q "more than Unique people" "$WORK/last.log"
-fails "sheet refuses 0 under label Unknown" "$PY" "$S" sheet "$(mk_bad zero 'rows[9][1] = "0"')" --out "$WORK/bad"
+fails "sheet refuses 0 under label Unknown" "$PY" "$S" sheet "$(mk_bad zero 'rows[12][1] = "0"')" --out "$WORK/bad"
 grep -q "unknown is blank, never 0" "$WORK/last.log"
-fails "sheet refuses numbers with no label" "$PY" "$S" sheet "$(mk_bad nolabel 'rows[2][8] = ""')" --out "$WORK/bad"
+fails "sheet refuses numbers with no label" "$PY" "$S" sheet "$(mk_bad nolabel 'rows[2][10] = ""')" --out "$WORK/bad"
 grep -q "without a label" "$WORK/last.log"
-fails "sheet refuses Estimated with no method" "$PY" "$S" sheet "$(mk_bad nomethod 'rows[6][9] = ""')" --out "$WORK/bad"
+fails "sheet refuses Estimated with no method" "$PY" "$S" sheet "$(mk_bad nomethod 'rows[9][11] = ""')" --out "$WORK/bad"
 grep -q "needs a method" "$WORK/last.log"
 fails "sheet refuses average headcount above unique people" "$PY" "$S" sheet "$(mk_bad avg 'rows[2][7] = "9"')" --out "$WORK/bad"
+fails "sheet refuses group averages that do not add up" "$PY" "$S" sheet "$(mk_bad split 'rows[2][8] = "5"')" --out "$WORK/bad"
+grep -q "they should add up" "$WORK/last.log"
 fails "sheet refuses text in a count" "$PY" "$S" sheet "$(mk_bad text 'rows[2][1] = "lots"')" --out "$WORK/bad"
 d="$WORK/bad-names"; mkdir -p "$d"; cp "$EX"/*.csv "$d/"
 "$PY" - "$d/staff-by-year.csv" <<'EOF'
 import csv, sys
 rows = list(csv.reader(open(sys.argv[1], newline="")))
-rows[2][9] = "Payroll, checked by Priya Raman"
+rows[2][11] = "Payroll, checked by Priya Raman"
 csv.writer(open(sys.argv[1], "w", newline="")).writerows(rows)
 EOF
 "$PY" "$S" sheet "$d/staff-by-year.csv" --out "$WORK/bad" | grep -q "may be a person's name"
 pass "sheet warns about a possible person's name"
 
-# --- check passes once everything is filled
-"$PY" "$HERE/tests/fill_example.py" "$OUT"
+# --- check passes once everything is filled (the Mossbell example)
+"$PY" "$HERE/tests/fill_example.py" "$OUT" >/dev/null
 "$PY" "$S" check "$OUT" >"$WORK/check.log" || { cat "$WORK/check.log"; exit 1; }
 grep -q "check OK" "$WORK/check.log"
-"$PY" - "$OUT/code/repo-a/measure.json" "$OUT/code/repo-a/report.md" <<'EOF'
+for n in 1 2 3 4 5 6 7; do grep -q "PASS  $n\. " "$WORK/check.log" || { cat "$WORK/check.log"; exit 1; }; done
+grep -q "PENDING 8\. " "$WORK/check.log"
+"$PY" - "$OUT" <<'EOF'
 import json, sys
-m = json.load(open(sys.argv[1])); r = open(sys.argv[2]).read()
-for k in ["project", "type", "engine", "vcs", "own_loc", "primary_language", "blueprints", "blueprint_nodes", "commits",
-          "contributors", "prs", "pct_merged", "source_files", "test_files", "first_commit", "last_commit",
-          "assets_own", "assets_excluded"]:
-    assert k in m, k
-for k in ["blueprints", "blueprint_nodes"]:
-    assert m[k]["label"] == "verified" and isinstance(m[k]["value"], int) and m[k]["value"] > 0, k
-    assert "count_blueprints.py" in m[k]["method"], k
-assert "| Project | Type | Engine | VCS | Own LOC | Primary language | Blueprints | Blueprint nodes | Commits " in r
-assert "| Contributors (people) | PRs | % merged | Source files | Test files | First / last commit | Assets own / excluded |" in r
-assert "**Total**" in r and "unknown" not in r and "TODO" not in r
+from pathlib import Path
+o = Path(sys.argv[1])
+for r in ("repo-a", "repo-b", "repo-c", "repo-d", "repo-e", "repo-f"):
+    m = json.loads((o / "code" / r / "measure.json").read_text())
+    for k in ["project", "type", "engine", "vcs", "own_loc", "primary_language", "blueprints", "blueprint_nodes", "commits",
+              "contributors_people", "prs_merged", "pct_merged", "source_files", "test_files", "first_commit",
+              "last_commit", "assets_own", "assets_excluded"]:
+        assert k in m["code_table"], (r, k)
+    assert m["commit_ids"]["status"] == "written" and (o / "code" / r / "commits.sha256.txt").exists()
+a = json.loads((o / "code/repo-a/measure.json").read_text())
+assert a["engine_content"]["own"]["blueprints"] == 1240 and a["engine_content"]["label"] == "verified"
 EOF
-pass "check passes on the filled workspace; the code result has every block-E field and labelled Blueprint figures"
+pass "check passes on the filled example, with every 'Before finishing' check passing (8 pending until the manifest)"
 
-# --- summary: the example workspace, then synthetic results in each sibling's shape
-money_free() {  # $1 = file; no prices, rates or valuations in a summary
+# --- manifest: the example workspace, then synthetic results in each sibling's shape
+money_free() {  # $1 = file; no prices, rates or valuations in a manifest
   "$PY" - "$1" <<'EOF'
 import re, sys
 t = open(sys.argv[1], encoding="utf-8").read()
-m = re.search(r"(?i)pric|valuat|\$ ?\d|\brates?\b|per hour|worth|\busd\b|\beur\b", t)
-assert not m, "money wording in studio-summary.md: " + m.group(0)
+m = re.search(r"(?i)pric|valuat|\$ ?\d|\brates?\b|per hour|worth|\busd\b|\beur\b|\bgbp\b|£|€", t)
+assert not m, "money wording in the manifest: " + m.group(0)
 EOF
 }
-"$PY" "$S" summary "$OUT" >"$WORK/summary.log"
-grep -q "wrote .*studio-summary.md: 1 repos" "$WORK/summary.log"
-money_free "$OUT/studio-summary.md"
-"$PY" - "$OUT/studio-summary.md" <<'EOF'
-import sys
+"$PY" "$S" manifest "$OUT" --date 2026-11-27 >"$WORK/manifest.log"
+grep -q "wrote .*studio-data-assessment.md: 6 repos, 7 data sources, 1 art, 1 disk" "$WORK/manifest.log"
+grep -q "PASS  8\. " "$WORK/manifest.log"
+money_free "$OUT/studio-data-assessment.md"
+"$PY" - "$OUT/studio-data-assessment.md" <<'EOF'
+import re, sys
 t = open(sys.argv[1], encoding="utf-8").read()
-for s in ["## 1. Headline totals", "## 2. Communications", "## 3. Files", "## 4. Code repos (block E)",
-          "## 5. Telemetry, databases and backends", "## 6. Art, audio and engine content",
-          "## 7. Work tracking, design docs, QA and pipeline", "## 8. Staff by year (sheet plus git)",
-          "## 9. Category statuses, restrictions and labels"]:
-    assert s in t, s
-assert t.index("## 1.") < t.index("## 4.") < t.index("## 9.")
-for k in ["| Repos | 1 |", "| Commits | 2,140 |", "| Commits before 2025-01-01 | 2,140 |",
-          "| Commits before 2022-11-30 (pre-ChatGPT) | 0 |", "| Own lines of code | 41,200 |",
-          "| Blueprints / Blueprint nodes | 312 / 18,940 |", "| Contributors (people) | 6 | one repo |",
-          "| Years of operation | 0.8 |", "2023-04-01 (code) to 2024-02-01 (code)",
-          "| repo-a | prototype | Unreal 5.3 | Git (GitHub) | 41,200 | C++ | 312 | 18,940 | 2,140 | 6 | 318 | 91.5% |",
-          "| **Total** |", "| 2019 | 27 (est.) |", "| 2021 | 20 (self) |", "| 2022 | unknown |",
-          "| Builds & CI | exists_inaccessible |", "| Business systems | self_reported | Xero | staff_personal_data |",
-          "GameAnalytics (self reported)", "Still to ask about: Trello, Unity Ads.", "Labels on the numbers"]:
-    assert k in t, k
-assert "Prototype E" not in t, "project names stay out; repos appear under folder labels"
-row2022 = [l for l in t.splitlines() if l.startswith("| 2022 |")][0]
-assert "| 0 |" not in row2022, "unknown year shown as 0"
+heads = ["## A. Studio summary", "## B. Staff by year", "## C. Projects", "## D. Systems manifest", "## E. Code",
+         "## F. Traceable work", "## G. Totals", "## H. Buyer intake summary", "## Counting definitions",
+         "## The smallest set of next inputs that would improve the numbers", "## Appendix: totals only, by repo and by system"]
+pos = [t.index(h) for h in heads]
+assert pos == sorted(pos), "blocks out of order"
+# the broker's columns, exactly
+for cols in ["| Year | Unique people | Avg full-time | Avg contractor/part-time | US / non-US | Combined avg | Label |",
+             "| Project | Type | Engine + version | Platforms | Status | Dates | Ownership | Label |",
+             "| System | Data types | Volume (count + unit) | Size (GB) | Date range | Pre-Nov-2022 share | Version history | Restrictions (section 3) | Label |",
+             "| Project | Type | Engine | VCS | Own LOC | Primary language | Blueprints | Blueprint nodes | Commits | Contributors (people) | PRs | % merged | Source files | Test files | First / last commit | Assets own / excluded |",
+             "| Workflow | Output | Inputs it links to | How to count | Approx. cases |",
+             "| Section | Field | Value | Label |"]:
+    assert cols in t, cols
+block = lambda a, b: t[t.index(a):t.index(b)]
+A, B, C, D = block("## A.", "## B."), block("## B.", "## C."), block("## C.", "## D."), block("## D.", "## E.")
+E, F, G, H = block("## E.", "## F."), block("## F.", "## G."), block("## G.", "## H."), block("## H.", "## Counting")
+assert "Founded in 2011" in A and "Peak headcount 41 in 2019" in A and "own IP 50% (est.)" in A and "Projects: 10" in A
+assert "| 2017 | 33 | 19.6 | 7.4 | 18 / 12 | 27 | verified |" in B
+assert "| 2022 | unknown | unknown | unknown | unknown / unknown | unknown | unknown |" in B
+assert "| 2026 (year to date) |" in B and "Outsourced headcount not known for 2020, 2021" in B
+assert "| Game C | client game |" in C and "client-owned (contract to check)" in C and "| Co-dev M |" in C and "| unclear |" in C
+for k in ["| Code: repo-a (git) |", "| Code: repo-e (perforce) | source code and history | 2,940 changelists |",
+          "| Email (mailbox export): mail-a |", "| Slack: chat-a |", "| Discord: community-a |", "| Jira: tickets-a |",
+          "| BigQuery: analytics-a |", "| SQL database: players-db |", "| Shared drive or folder export: drive-a |",
+          "| Art and audio library: art-nas |", "| Machine or drive: build-server |",
+          "| Perforce server, content depots (retired 2019) |", "| Confluence (cloud) |", "retained, not exported yet",
+          "| Firebase (not measured yet) |", "| Communication | inspected |", "Still to ask about: Trello, Unity Ads."]:
+    assert k in D, k
+assert D.count("| Code: ") == 6 and "GA4 / BigQuery (not measured yet)" not in D
+assert "| repo-a: Game A | own_game | unreal 5.3 | git | 230,269 | C++ | 1,240 | 71,800 | 1,480 |" in E
+assert "| repo-b: Prototype G | prototype | unreal 5.3 | git | 2,421 | C++ | 410 | 28,600 |" in E
+assert "| **Total** | | | | **967,526** | | **1,650** | **100,400** | **7,162** |" in E
+assert "**Commits (Total row): 7,162 distinct**, the headline; the per-repo sum is 8,269" in E
+assert "repo-c and repo-d share 1,107 commits (a fork, copy or mirror): counted once." in E
+assert "the per-repo sum is 1,216,829" in E and "249,303 lines in files that appear in more than one repo are counted once" in E
+assert "What was excluded and why:" in E and "Unity Asset Store packages: 692 files, 124,300 lines (repo-c, repo-d)." in E
+assert "2,940 submitted changelists across 2 streams" in E
+assert "| Bug → code fix | Submitted changelist/commit | Bug ticket + code before fix | Resolved bugs whose fix changelist names the ticket key | 997 |" in F
+assert "| Broken build → fix | Changelist that made it pass | Failing build log + job config | Failed→fixed build pairs in CI history | 4,820 |" in F
+assert "| Milestone → delivery notes |" in F and "46 (self) |" in F and "1,180 (est.) |" in F
+assert F.count("\n- ") == 7 and "matched on hashed keys" in F
+for k in ["| Systems (rows in block D) | 29 |", "| Own lines of code | 967,526 |", "| Blueprints / Blueprint nodes | 1,650 / 100,400 |",
+          "| Commits (distinct) | 7,162 | per-repo sum 8,269 |", "| Overall date range | 2011-2026 (15.7 years) |",
+          "| Tickets | 9,640 | one unit |", "| Chat messages | 2,730,400 | one unit |"]:
+    assert k in G, k
+for k in ["| Company | Name | Mossbell Studios | verified |", "| Company | Date founded | 2011 | verified |",
+          "| Productivity suite (M365, Google Workspace) | Peak active users | 52 | verified |",
+          "| Productivity suite (M365, Google Workspace) | Mailbox storage (GB) | 386 | verified |",
+          "| Chat (Slack, Teams, Discord) | Peak members | unknown | unknown |",
+          "| Work management (Jira and similar) | Tickets | 9,640 | verified |", "| Knowledge (Confluence, Notion) | Spaces | 42 | verified |",
+          "| CRM | Deals | 133 | verified |", "| IT service desk | Tickets | 3,420 | verified |", "| ERP / finance | Transactions | 148,000 | verified |",
+          "| HR system | Historical employee records | 168 | self reported |", "| Databases & telemetry | Queries or events | 3,920,000,000 | verified |",
+          "| Codebase | repo-a | platform git; engine unreal 5.3;", "| Studio extras | Perforce changelists | 21,540 | verified |",
+          "| Studio extras | Builds (CI history or build logs) | 61,400 | verified |", "| Studio extras | Traceable-work counts (block F) | Bug → code fix 997;",
+          "| Notes | Caveats, migrations, restrictions, estimates |", "| Full-time US | 3 | 5 | 7 |"]:
+    assert k in H, k
+nxt = block("## The smallest", "## Appendix")
+assert "Staff records for 2022" in nxt and "Hashed people lists for repo-e" in nxt and "Chat: peak members" in nxt
+app = t[t.index("## Appendix"):]
+assert "| Commits (distinct) | 7,162 | per-repo sum 8,269 |" in app and "| Years of operation | 15.7 |" in app
+assert "| Email | 1 | 58 mailboxes | 1,184,000 |" in app and "| Installs / users | 4,190,000 (self) / 2,610,000 |" in app
+assert "Prototype G" not in app, "the appendix has no per-project split"
+assert not re.search(r"\| 0 \|[^\n]*\bunknown\b", G), "a 0 next to unknown in the totals"
 EOF
-cmp -s "$OUT/studio-summary.md" "$HERE/examples/lanternfish/out/studio-summary.md" || { echo "FAIL - examples/lanternfish/out/studio-summary.md is stale: re-run summary on the example"; diff "$OUT/studio-summary.md" "$HERE/examples/lanternfish/out/studio-summary.md" | head; exit 1; }
-pass "summary writes studio-summary.md for the example (headline totals, code table, staff by year, statuses; no money wording)"
+cmp -s "$OUT/studio-data-assessment.md" "$HERE/examples/mossbell/out/studio-data-assessment.md" || { echo "FAIL - examples/mossbell/out/studio-data-assessment.md is stale: rebuild the example (examples/README.md)"; diff "$OUT/studio-data-assessment.md" "$HERE/examples/mossbell/out/studio-data-assessment.md" | head; exit 1; }
+"$PY" "$S" summary "$OUT" --date 2026-11-27 >/dev/null
+cmp -s "$OUT/studio-data-assessment.md" "$HERE/examples/mossbell/out/studio-data-assessment.md"
+test ! -e "$OUT/studio-summary.md"
+pass "manifest writes blocks A-H with the broker's columns, distinct commits and own lines, definitions, next inputs, appendix (summary is an alias)"
 
-SUM="$WORK/sum"; cp -r "$OUT" "$SUM"; rm -rf "$SUM/code/repo-a"
+SUM="$WORK/sum"; cp -r "$OUT" "$SUM"; rm -rf "$SUM/code" "$SUM/data" "$SUM/art" "$SUM/disk" "$SUM/systems.json" "$SUM/traceable.json"
 "$PY" "$HERE/tests/fill_measures.py" "$SUM"
 "$PY" "$S" check "$SUM" >/dev/null || { "$PY" "$S" check "$SUM"; exit 1; }
-"$PY" "$S" summary "$SUM" >"$WORK/summary2.log"
+"$PY" "$S" manifest "$SUM" --date 2026-11-27 >"$WORK/summary2.log"
 grep -q "2 repos, 6 data sources, 1 art, 1 disk" "$WORK/summary2.log"
-money_free "$SUM/studio-summary.md"
-"$PY" - "$SUM/studio-summary.md" <<'EOF'
+money_free "$SUM/studio-data-assessment.md"
+"$PY" - "$SUM/studio-data-assessment.md" <<'EOF'
 import sys
 t = open(sys.argv[1], encoding="utf-8").read()
-for k in ["| Repos | 2 |", "| Commits | 1,500 |", "| Commits before 2025-01-01 | 1,400 |",
-          "| Commits before 2022-11-30 (pre-ChatGPT) | 900 |", "| Own lines of code | 70,000 |",
-          "| Blueprints / Blueprint nodes | 40 / 2,500 |",
+for k in ["| Repos | 2 |", "| Commits (distinct) | 1,500 (est.) (upper bound: no commit id lists) | per-repo sum 1,500 |",
+          "| Commits before 2025-01-01 | 1,400 (est.) (upper bound: no commit id lists) |",
+          "| Commits before 2022-11-30 (pre-ChatGPT) | 900 (est.) (upper bound: no commit id lists) |",
+          "| Own lines of code | 70,000 |", "| Blueprints / Blueprint nodes | 40 / 2,500 |",
           "| Contributors (people) | 4 (est.) | people merged across repos on hashed identities |",
-          "2015-06-01 (data) to 2025-03-01 (code)", "| Years of operation | 9.7 |",
-          "| Email | 1 | 2 mailboxes | 9,000 |", "| Chat | 1 | 30 channels | 40,000 |", "| Meetings | - | unknown |",
-          "| Shared drive or folder export | drive-a | 8,000 | 90.0 GB |",
-          "| Machine or drive | disk/build-pc | 120,000 | 800.0 GB |",
+          "| Years of operation | 9.7 |", "2015-06-01 to 2025-03-01",
+          "| Email | 1 | 2 mailboxes | 9,000 |", "| Chat | 1 | 30 channels | 40,000 |", "| Meetings | none measured | unknown |",
+          "| Shared drive or folder export: drive-a | 8,000 | 90.0 |", "| Machine or drive: build-pc | 120,000 | 800.0 |",
           "| repo-b | own_game | unity 2021.3 | git | 50,000 | C# | n/a | n/a | 1,000 | 3 (est.) |",
           "| repo-c | own_game | unreal 5.2 | git | 20,000 | C++ | 40 | 2,500 | 500 | 2 (est.) |",
-          "| db-a | sql | 30 | 5,000,000 | 2.0 GB |", "| art/nas | 6,000 | 2,000 | 3,000 | 1,000 | 400.0 GB | 1 / 0 | 12 |",
-          "Tickets (tickets-a): 7,000; by type: bug 3,000, task 4,000", "Wiki or design pages (wiki-a): 1,200",
-          "build logs 340 (est.)", "staff personal data (1 result)", "third party middleware (2 results)"]:
+          "| SQL database: db-a | database tables and rows | 5,000,000 rows | 2.0 |",
+          "| Art and audio library: nas | art and audio source, exports, engine content, localisation | 6,000 creative files | 400.0 |",
+          "| Jira: tickets-a |", "| Notion: wiki-a |", "| Studio extras | Builds (CI history or build logs) | 340 | estimated |",
+          "| Bug → code fix |", "Commit id lists for repo-b, repo-c"]:
     assert k in t, k
-y = {l.split("|")[1].strip(): l for l in t.split("## 8.")[1].split("## 9.")[0].splitlines() if l.startswith("| 20")}
-assert y["2018"].rstrip().endswith("| 2 (est.) |"), y["2018"]   # one shared person + one more, merged across repos
-assert y["2021"].rstrip().endswith("| 2 (est.) |"), y["2021"]
+c = t.split("Corroboration from commit history")[1].split("\n")[0]
+assert "2018 2" in c and "2021 2" in c, c        # one shared person + one more, merged across repos
 EOF
-cp -r "$OUT/code/repo-a" "$SUM/code/repo-a"
-"$PY" "$S" summary "$SUM" >/dev/null
-grep -q "| Contributors (people) | 6 (est.) | per-repo maximum (people could not be merged across repos) |" "$SUM/studio-summary.md"
-pass "summary reads every sibling's shape: merges people across repos (4), falls back to a labelled per-repo maximum"
+cp -r "$OUT/code/repo-e" "$SUM/code/repo-e"
+"$PY" "$S" manifest "$SUM" --date 2026-11-27 >/dev/null
+grep -q "| Contributors (people) | 13 (est.) (lower bound; at most 17 if nobody worked in both) |" "$SUM/studio-data-assessment.md"
+pass "manifest reads every sibling's shape: merges people across repos (4), a repo without identities makes a labelled lower bound"
 
+# --- distinct commits and own lines across two synthetic repos that share history (a fork), then other salts
+DC="$WORK/dc"; cp -r "$SUM" "$DC"; rm -rf "$DC/code/repo-e"
+"$PY" - "$DC" <<'EOF'
+import hashlib, sys
+from pathlib import Path
+o = Path(sys.argv[1])
+def ids(path, fp, rows):
+    path.write_text("\n".join(["# measure-code ids v1", f"# salt-fingerprint: {fp}"] + [f"{a} {b}" for a, b in rows]) + "\n")
+h = lambda s: hashlib.sha256(s.encode()).hexdigest()[:16]
+shared = [(h(f"c{i}"), "2019-06-01" if i < 300 else "2023-06-01") for i in range(400)]          # repo-b: 1,000 commits
+b = shared + [(h(f"b{i}"), "2020-01-01") for i in range(600)]
+c = shared[:400] + [(h(f"x{i}"), "2024-02-01") for i in range(100)]                             # repo-c: 500, 400 shared
+ids(o / "code/repo-b/commits.sha256.txt", "aaaaaaaaaaaa", b)
+ids(o / "code/repo-c/commits.sha256.txt", "aaaaaaaaaaaa", c)
+fb = [(h(f"f{i}"), 100) for i in range(500)]                                                      # 50,000 own lines
+fc = fb[:150] + [(h(f"g{i}"), 100) for i in range(50)]                                            # 20,000, 15,000 shared
+ids(o / "code/repo-b/own_files.sha256.txt", "aaaaaaaaaaaa", fb)
+ids(o / "code/repo-c/own_files.sha256.txt", "aaaaaaaaaaaa", fc)
+EOF
+"$PY" "$S" manifest "$DC" --date 2026-11-27 >/dev/null
+"$PY" - "$DC/studio-data-assessment.md" <<'EOF'
+import sys
+t = open(sys.argv[1], encoding="utf-8").read()
+for k in ["**Commits (Total row): 1,100 distinct**, the headline; the per-repo sum is 1,500",
+          "repo-b and repo-c share 400 commits (a fork, copy or mirror): counted once.",
+          "| Commits (distinct) | 1,100 | per-repo sum 1,500 |", "| Commits before 2022-11-30 (pre-ChatGPT) | 900 | distinct |",
+          "| Commits before 2025-01-01 | 1,100 | distinct |",
+          "**Own lines of code (Total row): 55,000**; the per-repo sum is 70,000", "15,000 lines in files that appear in more than one repo"]:
+    assert k in t, k
+EOF
+sed -i.bak 's/salt-fingerprint: aaaaaaaaaaaa/salt-fingerprint: bbbbbbbbbbbb/' "$DC/code/repo-c/commits.sha256.txt" && rm -f "$DC/code/repo-c/commits.sha256.txt.bak"
+"$PY" "$S" manifest "$DC" --date 2026-11-27 >/dev/null
+grep -q "| Commits (distinct) | 1,500 (est.) (2 different salts: shared history matched only within each) |" "$DC/studio-data-assessment.md"
+grep -q "One salt for every repo" "$DC/studio-data-assessment.md"
+pass "distinct commits and own lines across two synthetic repos sharing history; different salts are labelled, not matched"
+
+MC="$HERE/../measure-code/scripts/measure_code.py"
+if [ -f "$MC" ] && command -v git >/dev/null 2>&1; then
+  export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+  FA="$WORK/fork-a"; FB="$WORK/fork-b"; mkdir -p "$FA/src"
+  ( cd "$FA" && git init -q -b main
+    for i in 1 2 3 4; do
+      printf 'int f%s(int a) { return a + %s; }\n' "$i" "$i" > "src/f$i.c"
+      git add -A && GIT_AUTHOR_DATE="202$i-03-01T10:00:00Z" GIT_COMMITTER_DATE="202$i-03-01T10:00:00Z" \
+        git -c user.name="Dev $i" -c user.email="dev$i@example.com" commit -qm "add f$i"
+    done
+    git clone -q "$FA" "$FB" && cd "$FB" && printf 'int g(int a) { return -a; }\n' > src/g.c && git add -A && \
+      GIT_AUTHOR_DATE="2025-05-01T10:00:00Z" GIT_COMMITTER_DATE="2025-05-01T10:00:00Z" \
+      git -c user.name="Dev 5" -c user.email="dev5@example.com" commit -qm "add g" )
+  RF="$WORK/realfork"; "$PY" "$S" init "$RF" >/dev/null
+  for r in fork-a fork-b; do
+    "$PY" "$MC" "$WORK/$r" --out "$RF/code/$r" --label "$r" --no-dream --commit-salt-file "$RF/.state/commit-salt" \
+      --link-salt "$(cat "$RF/.state/link-salt")" >/dev/null 2>&1
+  done
+  "$PY" "$S" manifest "$RF" --date 2026-11-27 >/dev/null
+  grep -q "| Commits (distinct) | 5 | per-repo sum 9 |" "$RF/studio-data-assessment.md" || { grep -n "Commits" "$RF/studio-data-assessment.md"; exit 1; }
+  grep -q "fork-a and fork-b share 4 commits" "$RF/studio-data-assessment.md"
+  grep -q "Own lines of code (Total row): 5\*\*; the per-repo sum is 9" "$RF/studio-data-assessment.md" || { grep -n "Own lines" "$RF/studio-data-assessment.md"; exit 1; }
+  pass "a real fork through measure-code with the studio salt: 5 distinct commits, not 9; shared files counted once"
+else
+  echo "skip - measure-code is not next to this repository: real-fork check skipped"
+fi
+
+# --- check reports problems, including the "Before finishing" list
 cp -r "$OUT" "$WORK/c1"
 "$PY" - "$WORK/c1" <<'EOF'
 import json, sys, pathlib
@@ -347,13 +502,20 @@ m = json.loads((o / "code/repo-a/measure.json").read_text())
 m["commits"] = {"value": 9310}                                     # no label
 m["blueprints"] = {"value": 0, "label": "unknown"}                 # zero that should be null
 m["own_loc"] = {"value": 1000, "label": "estimated"}               # estimate without a method
+m["own_code"]["unsettled"]["plugins"] = 2                          # a script flag not settled
 (o / "code/repo-a/measure.json").write_text(json.dumps(m))
+b = json.loads((o / "code/repo-b/measure.json").read_text())
+b["engine_content"] = {"status": "not_run", "label": "unknown", "blueprints": None, "blueprint_nodes": None}
+b["code_table"]["blueprints"] = b["code_table"]["blueprint_nodes"] = None
+(o / "code/repo-b/measure.json").write_text(json.dumps(b))         # an Unreal project without Blueprint figures
 c = json.loads((o / "categories.json").read_text())
 c["categories"]["audio"]["status"] = None
 c["categories"]["profiling"]["status"] = "maybe"
+c["categories"]["builds_ci"]["status"] = "exists_inaccessible"
 c["categories"]["builds_ci"]["build_logs"] = {"value": 0, "label": "unknown"}
 c["categories"]["telemetry"]["restriction_flags"] = ["gdpr"]
-del c["categories"]["communication"]
+c["categories"]["communication"]["restriction_flags"] = []          # personal data not flagged
+del c["categories"]["narrative_localisation"]
 (o / "categories.json").write_text(json.dumps(c))
 n = json.loads((o / "connectors.json").read_text())
 n["connectors"]["Mixpanel"]["status"] = None
@@ -361,14 +523,28 @@ n["connectors"]["Mixpanel"]["status"] = None
 st = json.loads((o / "staff.json").read_text())
 st["systems"]["audio"]["status"] = None   # no fallback status from the staff sheet either
 (o / "staff.json").write_text(json.dumps(st))
+t = json.loads((o / "traceable.json").read_text())
+t["workflows"]["build_fix"]["method"] = None                       # a count without its method
+(o / "traceable.json").write_text(json.dumps(t))
+s = json.loads((o / "systems.json").read_text())
+s["systems"][0]["category"] = "perforce"
+s["systems"][1]["volume"] = 12800
+(o / "systems.json").write_text(json.dumps(s))
 EOF
 fails "check fails on the broken workspace" "$PY" "$S" check "$WORK/c1"
 for pat in "commits: number 9310 has no label" "blueprints: 0 with label unknown" "estimated without a method" \
            "category audio: no status" "status 'maybe'" "status exists_inaccessible but it holds a 0" \
-           "restriction flag 'gdpr'" "'communication' was removed" "connector Mixpanel: no status"; do
+           "restriction flag 'gdpr'" "'narrative_localisation' was removed" "connector Mixpanel: no status" \
+           "category 'perforce' is not a categories.json key" "volume is a bare number" \
+           "FAIL  1. Unknowns are not zeros" "FAIL  2. Every category" "FAIL  3. Client-owned" \
+           "category communication is used but has no staff_personal_data flag" \
+           "FAIL  4. Code figures are own code only" "repo-a: script flags not settled with the studio: plugins" \
+           "FAIL  5. Blueprint-heavy projects" "repo-b: an Unreal project without Blueprint figures" \
+           "FAIL  7. Traceable-work counts state their method" "traceable.json build_fix: a count without its method"; do
   grep -q "$pat" "$WORK/last.log" || { echo "FAIL - check did not report: $pat"; cat "$WORK/last.log"; exit 1; }
 done
-pass "check reports missing statuses, unlabelled numbers, estimates without method, zeros that should be unknown"
+grep -q "PASS  6\. " "$WORK/last.log"
+pass "check reports missing statuses, unlabelled numbers, estimates without method, zeros that should be unknown, and each failing 'Before finishing' check"
 
 # --- bundle
 mkdir -p "$OUT/code/repo-a/.state" "$OUT/raw" "$OUT/data"
@@ -384,16 +560,19 @@ test -s "$Z"
 "$PY" - "$Z" <<'EOF'
 import sys, zipfile
 names = set(zipfile.ZipFile(sys.argv[1]).namelist())
-for must in ["studio-summary.md", "staff.json", "tools.json", "categories.json", "connectors.json", "assessment-runbook.md", "research/01-workforce.md",
-             "research/06-comms-business.md", "code/repo-a/measure.json", "code/repo-a/report.md"]:
+for must in ["studio-data-assessment.md", "staff.json", "tools.json", "categories.json", "connectors.json", "systems.json",
+             "traceable.json", "assessment-runbook.md", "research/01-workforce.md", "research/06-comms-business.md",
+             "code/repo-a/measure.json", "code/repo-a/commits.sha256.txt", "code/repo-a/own_files.sha256.txt",
+             "data/measure.json"]:
     assert must in names, must
 for n in names:
     assert ".state" not in n and not n.startswith("raw/") and not n.endswith((".zip",)) and n != "data/messages.csv", n
-    assert "secrets" not in n and not n.endswith(".env"), n
+    assert "secrets" not in n and not n.endswith(".env") and "salt" not in n, n
+assert "studio-summary.md" not in names
 EOF
 grep -q "code/repo-a/measure.json" "$WORK/bundle.log"
 grep -q "secrets.local.env  (secrets file: never sent)" "$WORK/bundle.log"
-pass "bundle includes manifests, reports, measure.json, staff.json, tools.json; excludes .state, raw data, exports and secrets.local.env"
+pass "bundle includes the manifest, measure.json and commit id lists; excludes .state (salts), raw data, exports and secrets.local.env"
 
 cp "$OUT/research/04-pipeline.md" "$WORK/04.bak"
 "$PY" -c 'import sys; open(sys.argv[1], "a").write("key for later: xo" + "xp-" + "9876-5432-" + "wxyz" * 4 + "\n")' "$OUT/research/04-pipeline.md"

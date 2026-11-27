@@ -1,0 +1,42 @@
+# measure-code own-code file ids v1
+# salt-fingerprint: 30f8670528b5
+# line: <id> <own lines of code in that file>; id = first 16 hex of sha256(salt|file|<content id>)
+# safe to send: hashes only; the salt stays on the studio's machine, so a line cannot be turned back into a commit or file, or matched to another studio's list
+00e7dc49d9626e4a 24
+2b8c3e89e42061a5 93
+2c4af3c952323155 56
+2d6871e7263faf39 18
+3674551d30bf3116 78
+3d1697ba8326407e 53
+3f0e4f7b22506c14 87
+4026bb51232e95ef 100
+4e583e1679edaf15 71
+595299add825219e 87
+59bdeaa1b46fdf4f 57
+5b32969362f9c7f4 26
+5de9a8359567548b 46
+7742970db2d8ff1b 99
+7d59d4f521fee0d6 55
+8f4ccf67217def09 63
+93ec79dd7564b2c5 63
+9632dc2327758f8c 12
+97c2d041eb6abdbc 13
+9e69a3633938ed3f 109
+9e7a49c9c1b4aadc 68
+acf9ccf2117ebb3f 97
+b222b5be03c4ccdd 20
+b5811a881092bf8c 84
+bad1ecbc1a7ddb3e 94
+c390151e7157537c 95
+c6d2e39e3db27b7a 36
+cbe8dcebee10417c 35
+ce8e3c4660cba5c3 42
+cfd04d1e3bc49e10 17
+d93281e72008fd82 100
+dd243e9170286a84 54
+e194f16b9632bed7 44
+e7209eeafceb53a8 98
+f104f72b650f902c 51
+fa072d3cf4a7cdd2 94
+fd87f62acddaace5 100
+fe1bd9fc8a1e71dc 82

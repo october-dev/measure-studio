@@ -1,0 +1,17 @@
+Year,Unique people,Full-time US,Full-time non-US,Contractor/part-time US,Contractor/part-time non-US,Outsourced people (if known),Average headcount,Average full-time,Average contractor/part-time,Label,Evidence/notes
+2011,4,3,0,1,0,0,2.9,2.4,0.5,Verified,Founding year; payroll export
+2012,7,5,0,1,1,0,5.6,4.6,1.0,Verified,Payroll export
+2013,11,7,1,2,1,0,8.8,6.9,1.9,Verified,Payroll export and contractor invoices
+2014,15,9,2,2,2,0,12.1,9.4,2.7,Verified,Payroll export and contractor invoices
+2015,19,10,3,3,3,0,15.7,11.8,3.9,Verified,Payroll export and contractor invoices
+2016,27,12,6,3,4,2,22.4,16.1,6.3,Verified,"Payroll, invoices; a porting team joined in an acquisition"
+2017,33,14,8,4,4,3,27.0,19.6,7.4,Verified,"Payroll, invoices; outsourced art partner listed its people in our tracker"
+2018,38,15,9,4,5,5,31.2,21.9,9.3,Verified,"Payroll, invoices, tracker accounts of the art partner"
+2019,41,16,10,4,5,6,33.8,23.5,10.3,Estimated,Payroll for staff; contractor months estimated from invoice counts
+2020,36,15,9,3,5,,30.1,22.0,8.1,Estimated,Outsourcing partner headcount not known; averages from monthly snapshots
+2021,31,14,8,3,4,,26.4,19.8,6.6,Self-reported,From the founders' records
+2022,,,,,,,,,,Unknown,HR system migration; records being recovered
+2023,27,12,7,3,5,0,23.5,17.2,6.3,Verified,HR system export
+2024,25,11,7,2,5,0,21.8,16.4,5.4,Verified,HR system export
+2025,24,11,6,2,5,0,20.9,15.6,5.3,Verified,HR system export
+2026,23,10,6,2,5,0,19.1,14.3,4.8,Verified,"HR system export, year to date"

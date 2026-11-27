@@ -1,0 +1,42 @@
+{
+  "schema": "october.studio/v1",
+  "kind": "traceable",
+  "note": "Block F: one number per workflow, counted from the systems where you can, with its method. Unknown stays null. `manifest` computes bug -> fix itself from measure-code's ticket key hashes and measure-data's resolved bug key hashes when both used the studio link salt.",
+  "workflows": {
+    "bug_fix": {
+      "value": null,
+      "label": "unknown",
+      "method": null
+    },
+    "design_implementation": {
+      "value": 1180,
+      "label": "estimated",
+      "method": "Confluence design pages whose page history predates the Jira ticket that links them (REST counts; 1 in 10 checked by hand)"
+    },
+    "perf_optimisation": {
+      "value": 214,
+      "label": "verified",
+      "method": "JQL: resolved issues labelled perf with an attached Insights or PIX capture"
+    },
+    "build_fix": {
+      "value": 4820,
+      "label": "verified",
+      "method": "Jenkins build history: a failed build followed by the next passing build of the same job"
+    },
+    "milestone_delivery": {
+      "value": 46,
+      "label": "self_reported",
+      "method": "producer's count of client milestones delivered with notes"
+    },
+    "change_request_estimate": {
+      "value": 38,
+      "label": "self_reported",
+      "method": "producer's count of client change requests with an estimate"
+    },
+    "art_brief_asset": {
+      "value": 2630,
+      "label": "estimated",
+      "method": "Jira art tasks with a brief attached and a final file linked in the art depot; 200 sampled by hand"
+    }
+  }
+}

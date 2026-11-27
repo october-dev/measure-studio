@@ -375,11 +375,11 @@ Install each one next to this skill (same skills folder for your agent: `~/.clau
 | Order | Skill | What it measures here | Install |
 |---|---|---|---|
 | 1 | [measure-disk](https://github.com/october-dev/measure-disk) | Every machine and drive: kinds of data, tools that left traces, build logs, crash dumps, profiling captures, Perforce/Plastic/SVN metadata | `git clone https://github.com/october-dev/measure-disk <skills>/measure-disk` |
-| 2 | [measure-code](https://github.com/october-dev/measure-code) | Each repo, following section 8: own lines of code after the exclusions, commits, contributors (hashed, merged), PRs, source and test files, first/last commit, per-year people, ticket keys in commits; for Unreal projects it runs the Blueprint counter. Produces the block-E code table | `git clone https://github.com/october-dev/measure-code <skills>/measure-code` |
-| 3 | [measure-data](https://github.com/october-dev/measure-data) | Exports and connectors: chat, mail, tickets, wikis, databases, telemetry, Drive and the 226-tool list | `git clone https://github.com/october-dev/measure-data <skills>/measure-data` |
+| 2 | [measure-code](https://github.com/october-dev/measure-code) | Each repo, following section 8: own lines of code after the exclusions, commits, contributors (hashed, merged), PRs, source and test files, first/last commit, per-year people, ticket keys in commits; for Unreal projects it runs the Blueprint counter. Produces the block-E code table, plus hashed commit and own-file id lists so shared history and shared files count once across the studio's repos | `git clone https://github.com/october-dev/measure-code <skills>/measure-code` |
+| 3 | [measure-data](https://github.com/october-dev/measure-data) | Exports and connectors: chat, mail, tickets, wikis, databases, telemetry, Drive and its tool list (about 250 tools) | `git clone https://github.com/october-dev/measure-data <skills>/measure-data` |
 | 4 | [measure-art](https://github.com/october-dev/measure-art) | Art and animation source, audio middleware projects, engine content, localisation tables | `git clone https://github.com/october-dev/measure-art <skills>/measure-art` |
 
-These four are all a studio run needs. `studio.py summary` (step 9) writes the per-studio summary and `studio.py bundle` (step 10) packs it with everything else that is safe to send.
+These four are all a studio run needs. `studio.py manifest` (step 9) writes the final report, `studio-data-assessment.md`, and `studio.py bundle` (step 10) packs it with everything else that is safe to send.
 
 If you were told to install master-valuate: it isn't needed for a studio run. Skip it; the bundle is the deliverable.
 
@@ -389,16 +389,21 @@ If a sibling is missing, say so, mark the categories it would have measured `unk
 
 Every sibling skill runs in **full mode** by default. Use a sibling's simple (sampled) mode only when the user explicitly asks for a quick look, for example "run in simple mode first".
 
-1. **Set up the workspace.** `python3 <skill-dir>/scripts/studio.py init <out>` creates the six workstream files of section 7 (`research/01-workforce.md` to `research/06-comms-business.md`), `assessment-runbook.md`, `categories.json` (one row per category, status empty) and `connectors.json` (the connectors check, status empty). Use one `<out>` folder per studio, outside the data.
+1. **Set up the workspace.** `python3 <skill-dir>/scripts/studio.py init <out>` creates the six workstream files of section 7 (`research/01-workforce.md` to `research/06-comms-business.md`), `assessment-runbook.md`, `categories.json` (one row per category, status empty), `connectors.json` (the connectors check, status empty), `systems.json` (systems you measure by hand) and `traceable.json` (block F, every workflow unknown), plus two random salts that stay on this machine: `<out>/.state/commit-salt` and `<out>/.state/link-salt`. Use one `<out>` folder per studio, outside the data.
 2. **Staff sheet.** Send the studio `<skill-dir>/templates/staff-by-year.xlsx` (or the CSVs beside it for people without Excel). When it comes back: `python3 <skill-dir>/scripts/studio.py sheet <filled.xlsx|staff-by-year.csv> --out <out>`. It writes `<out>/staff.json` with labels and refuses names, emails and inconsistent totals, and turns the sheet's **Tools tab** into `<out>/tools.json`. It refuses the whole sheet, writing nothing, if any cell looks like a key, token or password. Fix what it names with the studio; never edit a figure to get past a check. **Before step 3, read the Tools tab** (see "Tools tab and keys" below): it decides which tools the later steps cover and how each is reached.
 3. **measure-disk** on every machine and drive the studio uses (laptops, build machines, NAS, backup drives). Its "tools detected" list is the starting point for the categories and connectors below. Output: `<out>/disk/<machine-label>/`.
-4. **measure-code** on each repo, one output folder per repo: `<out>/code/<repo-label>/`. It follows section 8 (own code only, Perforce streams' code counted once, every flag settled with the studio) and, for Unreal projects, runs the Blueprint counter. Use neutral repo labels (`repo-a`, `repo-b`), never real names, in anything you send.
-5. **measure-data** on each export and connector: `<out>/data/`. Walk its tool list with the user.
+4. **measure-code** on each repo, one output folder per repo: `<out>/code/<repo-label>/`, always with the studio's salts:
+   ```bash
+   python3 <measure-code>/scripts/measure_code.py <repo> --out <out>/code/<repo-label> --label <repo-label> \
+       --commit-salt-file <out>/.state/commit-salt --link-salt "$(cat <out>/.state/link-salt)"
+   ```
+   It follows section 8 (own code only, Perforce streams' code counted once, every flag settled with the studio) and, for Unreal projects, runs the Blueprint counter. With the shared commit salt, each repo's `commits.sha256.txt` and `own_files.sha256.txt` use the same hashed ids, so the manifest counts a fork, copy, mirror or second stream once (section 8: "count a file whose content appears twice once"). Measure every copy you find, forks and mirrors included: the manifest de-duplicates them. Use neutral repo labels (`repo-a`, `repo-b`), never real names, in anything you send.
+5. **measure-data** on each export and connector: `<out>/data/`, with the same `--link-salt "$(cat <out>/.state/link-salt)"`, so its resolved bug keys match measure-code's ticket keys (block F, bug to fix). Walk its tool list with the user.
 6. **measure-art** on art, audio and engine content folders: `<out>/art/<label>/`.
-7. **Connectors check** (below), then fill `categories.json` (status, tools, restriction flags) from steps 2 to 6.
-8. **Check.** `python3 <skill-dir>/scripts/studio.py check <out>`. It fails if a category or connector has no status, a number has no label, an estimate has no method, or a zero sits where the label says unknown. Fix and re-run until it passes.
-9. **Summary.** `python3 <skill-dir>/scripts/studio.py summary <out>` reads every `measure.json` under `<out>` with `staff.json`, `tools.json`, `categories.json` and `connectors.json`, and writes `<out>/studio-summary.md`: this studio's totals in the buyer's format (see "Studio summary" below). It is a per-studio summary of counts and labels, nothing more. Re-run it whenever a result changes.
-10. **Bundle.** `python3 <skill-dir>/scripts/studio.py bundle <out>` zips only what is safe to send (`studio-summary.md`, manifests, reports, `measure.json` files, `staff.json`, `tools.json`, `categories.json`, `connectors.json`, the research notes) into `<out>/studio-bundle-<date>.zip` and prints every file in it. It never includes `.state/` folders or raw data, and refuses files that contain an email address or an absolute path.
+7. **Connectors check** (below), then fill `categories.json` (status, tools, restriction flags) from steps 2 to 6. Record every platform instance you counted by hand (an admin console, `p4 sizes`, a REST count) or know exists but could not size in `systems.json`, and the traceable-work counts you could make in `traceable.json` (see "Systems by hand and traceable work" below).
+8. **Check.** `python3 <skill-dir>/scripts/studio.py check <out>`. It fails if a category or connector has no status, a number has no label, an estimate has no method, or a zero sits where the label says unknown, and it runs the "Before finishing" list above, printing PASS or FAIL for each item with what failed: unknowns and estimates, category statuses and project ownership, restriction flags (a client-owned project's repo, personal data in communication, business, community and backend systems, NDA and middleware raised by a measurement), own code only (unsettled script flags, incomplete Blueprint counts, shared history without file ids), Blueprint figures on Unreal projects, people rather than accounts, a method on every traceable-work count, and a clean manifest. Fix and re-run until it passes.
+9. **Manifest.** `python3 <skill-dir>/scripts/studio.py manifest <out>` (`summary` is an alias) reads every `measure.json` and id list under `<out>` with `staff.json`, `tools.json`, `categories.json`, `connectors.json`, `systems.json` and `traceable.json`, and writes `<out>/studio-data-assessment.md`: the final report of section 7, the manifest of section 6 with blocks A to H, the counting definitions and the smallest set of next inputs (see "The manifest" below). It then runs the "Before finishing" checks on the result. Re-run it whenever a result changes.
+10. **Bundle.** `python3 <skill-dir>/scripts/studio.py bundle <out>` zips only what is safe to send (`studio-data-assessment.md`, reports, `measure.json` files, the hashed `commits.sha256.txt` and `own_files.sha256.txt` lists, `staff.json`, `tools.json`, `categories.json`, `connectors.json`, `systems.json`, `traceable.json`, the research notes) into `<out>/studio-bundle-<date>.zip` and prints every file in it. It never includes `.state/` folders (so never the salts) or raw data, and refuses files that contain an email address or an absolute path.
 
 **Quick mode** (section "Pick a mode" above) is for when the information comes from a conversation or questionnaire, not from systems: steps 1, 2, 7, 8, 9 and 10, with most categories `self_reported` or `unknown` (fine if labelled). Whenever a sibling skill does run, it runs in full mode unless the user explicitly asked for simple mode. **Full mode**: all ten steps, with the workstreams of section 7 run by parallel agents where the runtime allows.
 
@@ -456,7 +461,7 @@ Per source and per project, record any of: `client_owned`, `platform_nda`, `thir
 
 ### Connectors check
 
-Before writing any output, walk measure-data's 226-tool list with the user (the Tools tab already holds it, with the studio's answers), then ask explicitly about each of these. Each gets a status (same five values as categories) in `connectors.json`:
+Before writing any output, walk measure-data's tool list (about 250 tools) with the user (the Tools tab already holds it, with the studio's answers), then ask explicitly about each of these. Each gets a status (same five values as categories) in `connectors.json`:
 
 - **Telemetry:** Mixpanel, Amplitude, GA4 / BigQuery, GameAnalytics, Unity Analytics, PostHog.
 - **Backends:** Supabase, Firebase, PlayFab, Nakama, AWS, GCP, Cloudflare (R2, D1, Workers).
@@ -480,23 +485,30 @@ Before measuring anything:
 
 ### Staff by year
 
-The studio fills `templates/staff-by-year.xlsx` (sheets: Instructions, Staff by year, Studio facts, Projects, Systems, Tools). Per year it gives unique people, full-time US and non-US, contractor/part-time US and non-US, outsourced people where known, average headcount (person-days / 365) and a label. `studio.py sheet` turns it into `staff.json`. The sheet is authoritative for headcount; measure-code's per-year unique authors (hashed, merged across repos) corroborate it. `studio.py summary` shows the two side by side.
+The studio fills `templates/staff-by-year.xlsx` (sheets: Instructions, Staff by year, Studio facts, Projects, Systems, Tools). Per year it gives unique people, full-time US and non-US, contractor/part-time US and non-US, outsourced people where known, average headcount (person-days / 365), the same average split into full-time and contractor/part-time (block B's columns), and a label. Studio facts add the studio's name for the buyer's form and its history (acquisitions, closures, office or server moves). Sheets made before the two average columns existed still parse; those averages are then unknown. `studio.py sheet` turns it into `staff.json`. The sheet is authoritative for headcount; measure-code's per-year unique authors (hashed, merged across repos) corroborate it. Block B of the manifest shows the two together.
 
-### Studio summary
+### The manifest
 
-`studio.py summary` writes `studio-summary.md` in the buyer's format, **organised by repo and by system, totals only**, for this one studio. Sections, in order:
+`studio.py manifest` writes `studio-data-assessment.md` for this one studio, structured exactly as section 6, then section 7's closing parts:
 
-1. Headline totals: repos, commits, pre-2025 and pre-ChatGPT commits, own lines of code, Blueprints and Blueprint nodes, contributors (people merged across repos on their hashed identities where every repo has them; otherwise the per-repo maximum, labelled as such), years of operation (one number, from the first dataset's start to the last dataset's end, plus the date range), installs and users (separate units).
-2. Communications: email, chat and meetings, as totals per system type.
-3. Files: shared drives, NAS, disks, by type.
-4. Code repos: the block-E table, one row per repo under its neutral folder label, then a Total row.
-5. Telemetry, databases and backends, with the connectors check.
-6. Art, audio and engine content.
-7. Work tracking, design docs, QA and pipeline (builds, crashes, profiling).
-8. Staff by year (sheet plus git).
-9. Category statuses, restriction flags, the Tools tab and a count of labels.
+- **A. Studio summary**: one paragraph from the Studio facts and Projects sheets and the measured date range: operating dates, former names, history, studio model and split, peak and current headcount, projects by type and ownership, engines.
+- **B. Staff by year**: Year | Unique people | Avg full-time | Avg contractor/part-time | US / non-US | Combined avg | Label, from the staff sheet, with the commit history's people per year below it as corroboration.
+- **C. Projects**: Project | Type | Engine + version | Platforms | Status | Dates | Ownership | Label, every project with its ownership flag.
+- **D. Systems manifest**: one row per platform instance (each code repo, each measured export, art library and drive, each `systems.json` row, then every tool or connector in use that nothing measured, as a row marked unknown): System | Data types | Volume (count + unit) | Size (GB) | Date range | Pre-Nov-2022 share | Version history | Restrictions (section 3) | Label. Below it, the status of every category of section 2, the connectors check and the Tools tab.
+- **E. Code**: the block-E table of section 8, one row per repo, a **Total** row and the "what was excluded and why" list. Commits in the Total row are **distinct**: a commit present in several repos (fork, copy, mirror, Perforce stream) counts once, matched on the hashed ids; the per-repo sum is shown next to it. Own lines of code in the Total row count a file whose content appears in two repos once. Contributors are people merged across repos on hashed identities (a repo without them makes the total a labelled lower bound).
+- **F. Traceable work**: the seven workflows of section 6 with one number each and its method, or unknown with what would establish it. Bug to fix is computed from measure-code's ticket keys and measure-data's resolved bug keys when both used the studio link salt; the others come from `traceable.json`.
+- **G. Totals**: systems, total size, overall date range, own lines of code, Blueprints and nodes, distinct commits, contributors, and one total per unit (never across units).
+- **H. Buyer intake summary**: one row per field of section 6's table (company, staff by year with one column per year, productivity suite, chat, work management, knowledge, CRM, IT service desk, ERP, HR, databases and telemetry, codebase per repo, studio extras, notes), `unknown` where not established.
+- **Counting definitions**, then **the smallest set of next inputs that would improve the numbers** (unknown staff years, repos without id lists, unsettled flags, unknown traceable workflows, categories without a status, tools marked "Not sure", systems in use but unmeasured, intake fields still unknown).
+- **Appendix: totals only, by repo and by system**: headline totals (repos, distinct commits, pre-2025 and pre-ChatGPT commits, own lines of code, Blueprints, contributors, years of operation as one number from the first dataset's start to the last dataset's end, installs and users), communications, files and one row per repo, with no per-project split.
 
-Every number keeps its label; unknown stays `unknown`, never 0. The manifest of section 6 above (blocks A to H) is still written as that section says; the summary gives the figures for blocks B, D, E and G.
+Every figure keeps its label; unknown stays `unknown`, never 0. Counts only: no names of people, no raw content, no credentials and no money figures.
+
+### Systems by hand and traceable work
+
+`systems.json` holds the platform instances you counted by hand or know exist but could not size. One row each: `system`, `category` (a key above), `intake` (which block-H section it feeds: productivity, chat, work_management, knowledge, crm, it_service_desk, erp_finance, hr, databases_telemetry, studio_extras, stores, other), `data_types`, `volume` `{value, unit, label, method}`, `size_gb` `{value, label}`, `first`, `last`, `pre_nov_2022_share` `{value 0-1, label}`, `version_history`, `restrictions` (flags), `metrics` (labelled numbers for block H such as `peak_users`, `current_users`, `spaces`, `pages`, `contacts`, `deals`, `transactions`, `employee_records`, `events`, `installs`, `builds`, `crash_reports`, `changelists`) and `label`. Systems that a sibling skill measured are added by `manifest` on their own; do not repeat them here.
+
+`traceable.json` holds one entry per workflow of block F: `{"value": <one number or null>, "label": ..., "method": "how you counted it"}`. Count from the systems where you can (JQL, CI history, page links) and say how; a producer's count is `self_reported`; a sample is `estimated`. Leave the rest null and unknown.
 
 ### Code metrics
 
@@ -506,4 +518,4 @@ For Unreal projects the Blueprint counter runs on each project folder: `python3 
 
 ### What to send back
 
-Two files: `<out>/studio-bundle-<date>.zip` from step 10 (it holds `studio-summary.md`), and the filled staff sheet. Nothing else is needed. Never send raw exports, `.state/` folders, `secrets.local.env`, credentials or anything with names in it.
+Two files: `<out>/studio-bundle-<date>.zip` from step 10 (it holds `studio-data-assessment.md`), and the filled staff sheet. Nothing else is needed. Never send raw exports, `.state/` folders (they hold the salts), `secrets.local.env`, credentials or anything with names in it.

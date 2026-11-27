@@ -1,0 +1,93 @@
+{
+ "schema": "october.measure/v1",
+ "kind": "art",
+ "tool": "measure-art",
+ "mode": "full",
+ "label": "art-nas",
+ "span": {
+  "first": "2011-03-20",
+  "last": "2026-11-02"
+ },
+ "cutoffs": {
+  "pre_chatgpt": {
+   "date": "2022-11-30",
+   "share": 0.71,
+   "label": "estimated"
+  }
+ },
+ "totals": {
+  "creative_files": 412000,
+  "native_files": 96400,
+  "export_files": 241000,
+  "engine_asset_files": 74600,
+  "creative_bytes": 5840000000000,
+  "audio_files": 58200
+ },
+ "by_application": {
+  "Photoshop": {
+   "files": 38200
+  },
+  "Maya": {
+   "files": 21400
+  },
+  "Blender": {
+   "files": 9800
+  },
+  "Substance": {
+   "files": 12100
+  },
+  "ZBrush": {
+   "files": 6300
+  },
+  "FMOD": {
+   "files": 6
+  }
+ },
+ "studio_content": {
+  "audio_middleware": {
+   "wwise_projects": 0,
+   "fmod_projects": 6
+  },
+  "localisation": {
+   "files": 340
+  },
+  "label": "verified",
+  "engine_content": {
+   "uasset": 21400,
+   "umap": 64,
+   "unity": 410,
+   "prefab": 2900,
+   "tscn": 0
+  }
+ },
+ "restrictions": {
+  "ownership": "own",
+  "flags": {
+   "third_party_middleware": {
+    "value": true,
+    "label": "estimated",
+    "method": "bought sound and texture libraries by folder name"
+   }
+  }
+ },
+ "labels": {
+  "totals.creative_files": {
+   "label": "verified"
+  },
+  "totals.native_files": {
+   "label": "verified"
+  },
+  "totals.export_files": {
+   "label": "verified"
+  },
+  "totals.engine_asset_files": {
+   "label": "verified"
+  },
+  "totals.creative_bytes": {
+   "label": "verified"
+  },
+  "totals.audio_files": {
+   "label": "verified"
+  }
+ }
+}

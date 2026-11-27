@@ -1,0 +1,19 @@
+Category key,Category,Typical tools (examples),Tool(s) used,Status,Years used,Notes
+source_control,Source control,"Perforce / Helix Core, Plastic SCM / Unity VCS, Git + LFS, SVN","Perforce (2011-2019), GitHub + LFS (2019-)",Inspected,2011-2026,Old Perforce server kept read-only
+work_tracking,Work tracking,"Jira, HacknPlan, Codecks, YouTrack, Trello, Asana, Monday, ShotGrid, ftrack, Hansoft","Jira, Trello (early)",Inspected,2014-2026,
+design_knowledge,Design & knowledge,"Confluence, Notion, Google Docs, SharePoint/Word, Miro, Milanote","Confluence, Google Docs",Inspected,2013-2026,Page history kept in Confluence
+builds_ci,Builds & CI,"Jenkins, TeamCity, Horde / UGS, Buildkite, GitHub Actions, Unity Build Automation","Jenkins (to 2023), GitHub Actions",Inspected,2017-2026,Jenkins history exported before retirement
+crash_reports,Crash & error reports,"Sentry, Backtrace, BugSplat, Crashlytics, Unreal Crash Reporter","Sentry, Unreal Crash Reporter",Inspected,2019-2026,
+profiling,Performance & profiling,"Unreal Insights, PIX, RenderDoc, Superluminal, Tracy, Unity Profiler","Unreal Insights, Unity Profiler, PIX",Inspected,2018-2026,Captures on the build server
+telemetry,Telemetry & player analytics,"GameAnalytics, Unity Analytics, PlayFab, Amplitude, Mixpanel, BigQuery","GameAnalytics, BigQuery",Inspected,2021-2026,
+qa_playtest,QA & playtesting,"TestRail, Zephyr, spreadsheets, PlaytestCloud, certification reports","Spreadsheets, certification reports",Self-reported,2014-2026,Cert reports for client projects
+art_source,Art & animation source,"Photoshop, Maya, Blender, 3ds Max, ZBrush, Substance, Houdini","Photoshop, Maya, Blender, Substance, ZBrush",Inspected,2011-2026,
+engine_content,Engine content,".uasset, .umap, .unity, .prefab, .tscn","Unreal assets, Unity scenes",Inspected,2016-2026,
+audio,Audio,"Wwise, FMOD, WAV source, VO scripts","FMOD, WAV source",Inspected,2013-2026,
+narrative_localisation,Narrative & localisation,"Ink, Yarn, articy:draft, Crowdin, Lokalise, spreadsheets","Ink, spreadsheets",Inspected,2016-2026,
+production_client,Production & client management,"MS Project, Excel, SharePoint, contracts, milestone reports","Excel milestone schedules, contracts",Self-reported,2014-2024,
+communication,Communication,"M365/Outlook, Google Workspace, Slack, Teams, Discord, Zoom","Google Workspace, Slack, Discord",Inspected,2011-2026,
+player_support_community,Player support & community,"Zendesk, Helpshift, store reviews, Discord community","Discord community, store reviews",Inspected,2021-2026,
+liveops_backend,Live ops & backend,"PlayFab, Nakama, Photon, AccelByte, Firebase, Supabase, custom","PlayFab, Firebase",Inspected,2021-2026,
+business_systems,Business systems,"BambooHR, Xero, HubSpot, Jira Service Management","Xero, HubSpot, HR system, IT service desk",Inspected,2012-2026,Staff personal data: counts only
+servers_storage,Servers & local storage,"NAS, network drives, build machines, backup drives, S3/R2","NAS, build server, two backup drives",Inspected,2011-2026,

@@ -1,4 +1,5 @@
 Field,Value,Label,Notes
+Studio name (as it should appear on a buyer's form),,,
 Founded (year),,,
 Former studio names (or how many),,,
 Studio model: own IP (%),,,
@@ -11,3 +12,4 @@ Peak headcount,,,
 Peak headcount year,,,
 Current headcount,,,
 Engines used (and versions),,,
+"Acquisitions, closures, office moves, server migrations (no names)",,,

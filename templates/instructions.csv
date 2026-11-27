@@ -5,13 +5,14 @@ Sheet 'Staff by year': one row per year. Add rows above 2010 if the studio is ol
 "Count everyone who worked that year: employees, direct contractors, freelancers, and people from outsourcing partners who worked in the studio's own tools."
 Unique people = how many different people worked at any point that year. Full-time US + Full-time non-US + Contractor/part-time US + Contractor/part-time non-US + Outsourced people should add up to it.
 Average headcount = person-days worked that year / 365. One person for six months = 1 unique person but about 0.5 average headcount.
+Average full-time and Average contractor/part-time split the average headcount the same way (person-days / 365 for each group); together they should add up to Average headcount. Leave them blank if not known.
 "A year-end headcount is not an average. For the current year, count year to date and say so in Evidence/notes."
 "An outsourcing company is an organisation, not a person. If you only know the company or a shared account, leave 'Outsourced people' blank (unknown). Do not guess."
 "One person with several accounts (two logins, a work and a personal handle) counts once. Bots, client observers and publisher accounts are not staff."
 Blank means unknown. Write 0 only when you are sure the number is zero. Never write 0 for 'don't know'.
 "Label every row: Verified (from payroll, HR or contracts), Estimated (say how in Evidence/notes), Self-reported (from memory), Unknown."
 "Evidence/notes: where the numbers come from (payroll export, HR system, contracts, memory). No names."
-"Sheet 'Studio facts': founding year, former studio names, how the work splits across the studio model (percent, adding up to about 100), peak and current headcount, engines used."
+"Sheet 'Studio facts': the studio's name as it should appear on a buyer's form, founding year, former studio names, how the work splits across the studio model (percent, adding up to about 100), peak and current headcount, engines used, and any acquisitions, closures, office moves or server migrations (no names of people)."
 "Sheet 'Projects': one row per game, prototype, game jam, tool or engine, including cancelled ones and internal tools. Ownership: own, client-owned or unclear."
 "Sheet 'Systems': one row per kind of system. Write which tools you used (current and retired), pick a status, and the years used."
 "Sheet 'Tools': one row per tool, grouped by category. For each, pick 'We used it?' (Yes / No / Not sure), the years used, where the data is (an export file or folder on this machine, an admin console, or an API) and how it can be reached (Access method). Add any tool that is missing at the bottom. 'Not sure' is fine: the person running the assessment will ask you about it."

@@ -1,0 +1,11 @@
+Project label,Type,Engine and version,Platforms,Genre,Status,Start,End,Peak team,Ownership,Label
+Game A,own game,Unreal 5.3,"PC, PS5, Xbox Series",action adventure,shipped,2019-03,2023-10,24,own,Verified
+Game C,client game,Unity 2019.4,"iOS, Android",casual puzzle,shipped,2016-06,2019-02,12,client-owned,Verified
+Game D,own game,In-house C++ engine,PC,strategy,shipped,2011-05,2016-11,14,own,Verified
+Engine E,engine,In-house C++ engine,"PC, mobile",2D/3D engine,shipped,2011-03,2018-12,5,own,Verified
+Game F,own game,Unity 2021.3,"iOS, Android, Switch",casual merge,live,2021-04,,11,own,Verified
+Prototype G,prototype,Unreal 5.3,PC,survival,cancelled,2024-03,2025-01,6,own,Verified
+Jam H,game jam,Godot 4.2,PC,arcade,prototype,2024-08,2024-08,4,own,Self-reported
+Tool J,tool,"Python, Qt",Windows,build and asset pipeline,live,2014-02,,3,own,Verified
+Port K,client game,Unity 2020.3,Switch,racing,shipped,2020-02,2020-11,5,client-owned,Verified
+Co-dev M,client game,Unreal 4.27,"PC, PS5",shooter,shipped,2020-06,2022-09,9,unclear,Self-reported

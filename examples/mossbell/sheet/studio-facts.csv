@@ -1,0 +1,15 @@
+Field,Value,Label,Notes
+Studio name (as it should appear on a buyer's form),Mossbell Studios,Verified,Invented for this example
+Founded (year),2011,Verified,Company registration
+Former studio names (or how many),1,Self-reported,One former trading name
+Studio model: own IP (%),50,Estimated,Share of staff-months per project type
+Studio model: work-for-hire / co-development (%),25,Estimated,Share of staff-months per project type
+Studio model: porting (%),15,Estimated,Share of staff-months per project type
+Studio model: art/QA outsourcing (%),5,Estimated,Share of staff-months per project type
+Studio model: publishing (%),0,Verified,Never published third-party games
+Studio model: live ops (%),5,Estimated,Share of staff-months per project type
+Peak headcount,41,Verified,2019
+Peak headcount year,2019,Verified,
+Current headcount,23,Verified,HR system
+Engines used (and versions),"Unreal 4.27 and 5.3, Unity 2019.4 to 2021.3, in-house C++ engine (2011-2018), Godot 4.2 (one jam)",Self-reported,
+"Acquisitions, closures, office moves, server migrations (no names)",porting team acquired in 2016; on-premise Perforce server retired for GitHub in 2019; HR system migrated in 2022,Self-reported,

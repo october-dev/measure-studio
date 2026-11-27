@@ -1,0 +1,1065 @@
+{
+  "schema": "october.studio/v1",
+  "kind": "staff",
+  "source_format": "xlsx",
+  "generated": "2026-11-27",
+  "years": [
+    {
+      "year": 2011,
+      "unique_people": {
+        "value": 4,
+        "label": "verified"
+      },
+      "full_time_us": {
+        "value": 3,
+        "label": "verified"
+      },
+      "full_time_non_us": {
+        "value": 0,
+        "label": "verified"
+      },
+      "contractor_us": {
+        "value": 1,
+        "label": "verified"
+      },
+      "contractor_non_us": {
+        "value": 0,
+        "label": "verified"
+      },
+      "outsourced_people": {
+        "value": 0,
+        "label": "verified"
+      },
+      "average_headcount": {
+        "value": 2.9,
+        "label": "verified"
+      },
+      "average_full_time": {
+        "value": 2.4,
+        "label": "verified"
+      },
+      "average_contractor": {
+        "value": 0.5,
+        "label": "verified"
+      },
+      "label": "verified",
+      "year_to_date": false,
+      "has_evidence": true
+    },
+    {
+      "year": 2012,
+      "unique_people": {
+        "value": 7,
+        "label": "verified"
+      },
+      "full_time_us": {
+        "value": 5,
+        "label": "verified"
+      },
+      "full_time_non_us": {
+        "value": 0,
+        "label": "verified"
+      },
+      "contractor_us": {
+        "value": 1,
+        "label": "verified"
+      },
+      "contractor_non_us": {
+        "value": 1,
+        "label": "verified"
+      },
+      "outsourced_people": {
+        "value": 0,
+        "label": "verified"
+      },
+      "average_headcount": {
+        "value": 5.6,
+        "label": "verified"
+      },
+      "average_full_time": {
+        "value": 4.6,
+        "label": "verified"
+      },
+      "average_contractor": {
+        "value": 1,
+        "label": "verified"
+      },
+      "label": "verified",
+      "year_to_date": false,
+      "has_evidence": true
+    },
+    {
+      "year": 2013,
+      "unique_people": {
+        "value": 11,
+        "label": "verified"
+      },
+      "full_time_us": {
+        "value": 7,
+        "label": "verified"
+      },
+      "full_time_non_us": {
+        "value": 1,
+        "label": "verified"
+      },
+      "contractor_us": {
+        "value": 2,
+        "label": "verified"
+      },
+      "contractor_non_us": {
+        "value": 1,
+        "label": "verified"
+      },
+      "outsourced_people": {
+        "value": 0,
+        "label": "verified"
+      },
+      "average_headcount": {
+        "value": 8.8,
+        "label": "verified"
+      },
+      "average_full_time": {
+        "value": 6.9,
+        "label": "verified"
+      },
+      "average_contractor": {
+        "value": 1.9,
+        "label": "verified"
+      },
+      "label": "verified",
+      "year_to_date": false,
+      "has_evidence": true
+    },
+    {
+      "year": 2014,
+      "unique_people": {
+        "value": 15,
+        "label": "verified"
+      },
+      "full_time_us": {
+        "value": 9,
+        "label": "verified"
+      },
+      "full_time_non_us": {
+        "value": 2,
+        "label": "verified"
+      },
+      "contractor_us": {
+        "value": 2,
+        "label": "verified"
+      },
+      "contractor_non_us": {
+        "value": 2,
+        "label": "verified"
+      },
+      "outsourced_people": {
+        "value": 0,
+        "label": "verified"
+      },
+      "average_headcount": {
+        "value": 12.1,
+        "label": "verified"
+      },
+      "average_full_time": {
+        "value": 9.4,
+        "label": "verified"
+      },
+      "average_contractor": {
+        "value": 2.7,
+        "label": "verified"
+      },
+      "label": "verified",
+      "year_to_date": false,
+      "has_evidence": true
+    },
+    {
+      "year": 2015,
+      "unique_people": {
+        "value": 19,
+        "label": "verified"
+      },
+      "full_time_us": {
+        "value": 10,
+        "label": "verified"
+      },
+      "full_time_non_us": {
+        "value": 3,
+        "label": "verified"
+      },
+      "contractor_us": {
+        "value": 3,
+        "label": "verified"
+      },
+      "contractor_non_us": {
+        "value": 3,
+        "label": "verified"
+      },
+      "outsourced_people": {
+        "value": 0,
+        "label": "verified"
+      },
+      "average_headcount": {
+        "value": 15.7,
+        "label": "verified"
+      },
+      "average_full_time": {
+        "value": 11.8,
+        "label": "verified"
+      },
+      "average_contractor": {
+        "value": 3.9,
+        "label": "verified"
+      },
+      "label": "verified",
+      "year_to_date": false,
+      "has_evidence": true
+    },
+    {
+      "year": 2016,
+      "unique_people": {
+        "value": 27,
+        "label": "verified"
+      },
+      "full_time_us": {
+        "value": 12,
+        "label": "verified"
+      },
+      "full_time_non_us": {
+        "value": 6,
+        "label": "verified"
+      },
+      "contractor_us": {
+        "value": 3,
+        "label": "verified"
+      },
+      "contractor_non_us": {
+        "value": 4,
+        "label": "verified"
+      },
+      "outsourced_people": {
+        "value": 2,
+        "label": "verified"
+      },
+      "average_headcount": {
+        "value": 22.4,
+        "label": "verified"
+      },
+      "average_full_time": {
+        "value": 16.1,
+        "label": "verified"
+      },
+      "average_contractor": {
+        "value": 6.3,
+        "label": "verified"
+      },
+      "label": "verified",
+      "year_to_date": false,
+      "has_evidence": true
+    },
+    {
+      "year": 2017,
+      "unique_people": {
+        "value": 33,
+        "label": "verified"
+      },
+      "full_time_us": {
+        "value": 14,
+        "label": "verified"
+      },
+      "full_time_non_us": {
+        "value": 8,
+        "label": "verified"
+      },
+      "contractor_us": {
+        "value": 4,
+        "label": "verified"
+      },
+      "contractor_non_us": {
+        "value": 4,
+        "label": "verified"
+      },
+      "outsourced_people": {
+        "value": 3,
+        "label": "verified"
+      },
+      "average_headcount": {
+        "value": 27,
+        "label": "verified"
+      },
+      "average_full_time": {
+        "value": 19.6,
+        "label": "verified"
+      },
+      "average_contractor": {
+        "value": 7.4,
+        "label": "verified"
+      },
+      "label": "verified",
+      "year_to_date": false,
+      "has_evidence": true
+    },
+    {
+      "year": 2018,
+      "unique_people": {
+        "value": 38,
+        "label": "verified"
+      },
+      "full_time_us": {
+        "value": 15,
+        "label": "verified"
+      },
+      "full_time_non_us": {
+        "value": 9,
+        "label": "verified"
+      },
+      "contractor_us": {
+        "value": 4,
+        "label": "verified"
+      },
+      "contractor_non_us": {
+        "value": 5,
+        "label": "verified"
+      },
+      "outsourced_people": {
+        "value": 5,
+        "label": "verified"
+      },
+      "average_headcount": {
+        "value": 31.2,
+        "label": "verified"
+      },
+      "average_full_time": {
+        "value": 21.9,
+        "label": "verified"
+      },
+      "average_contractor": {
+        "value": 9.3,
+        "label": "verified"
+      },
+      "label": "verified",
+      "year_to_date": false,
+      "has_evidence": true
+    },
+    {
+      "year": 2019,
+      "unique_people": {
+        "value": 41,
+        "label": "estimated",
+        "method": "Payroll for staff; contractor months estimated from invoice counts"
+      },
+      "full_time_us": {
+        "value": 16,
+        "label": "estimated",
+        "method": "Payroll for staff; contractor months estimated from invoice counts"
+      },
+      "full_time_non_us": {
+        "value": 10,
+        "label": "estimated",
+        "method": "Payroll for staff; contractor months estimated from invoice counts"
+      },
+      "contractor_us": {
+        "value": 4,
+        "label": "estimated",
+        "method": "Payroll for staff; contractor months estimated from invoice counts"
+      },
+      "contractor_non_us": {
+        "value": 5,
+        "label": "estimated",
+        "method": "Payroll for staff; contractor months estimated from invoice counts"
+      },
+      "outsourced_people": {
+        "value": 6,
+        "label": "estimated",
+        "method": "Payroll for staff; contractor months estimated from invoice counts"
+      },
+      "average_headcount": {
+        "value": 33.8,
+        "label": "estimated",
+        "method": "Payroll for staff; contractor months estimated from invoice counts"
+      },
+      "average_full_time": {
+        "value": 23.5,
+        "label": "estimated",
+        "method": "Payroll for staff; contractor months estimated from invoice counts"
+      },
+      "average_contractor": {
+        "value": 10.3,
+        "label": "estimated",
+        "method": "Payroll for staff; contractor months estimated from invoice counts"
+      },
+      "label": "estimated",
+      "year_to_date": false,
+      "has_evidence": true
+    },
+    {
+      "year": 2020,
+      "unique_people": {
+        "value": 36,
+        "label": "estimated",
+        "method": "Outsourcing partner headcount not known; averages from monthly snapshots"
+      },
+      "full_time_us": {
+        "value": 15,
+        "label": "estimated",
+        "method": "Outsourcing partner headcount not known; averages from monthly snapshots"
+      },
+      "full_time_non_us": {
+        "value": 9,
+        "label": "estimated",
+        "method": "Outsourcing partner headcount not known; averages from monthly snapshots"
+      },
+      "contractor_us": {
+        "value": 3,
+        "label": "estimated",
+        "method": "Outsourcing partner headcount not known; averages from monthly snapshots"
+      },
+      "contractor_non_us": {
+        "value": 5,
+        "label": "estimated",
+        "method": "Outsourcing partner headcount not known; averages from monthly snapshots"
+      },
+      "outsourced_people": {
+        "value": null,
+        "label": "unknown"
+      },
+      "average_headcount": {
+        "value": 30.1,
+        "label": "estimated",
+        "method": "Outsourcing partner headcount not known; averages from monthly snapshots"
+      },
+      "average_full_time": {
+        "value": 22,
+        "label": "estimated",
+        "method": "Outsourcing partner headcount not known; averages from monthly snapshots"
+      },
+      "average_contractor": {
+        "value": 8.1,
+        "label": "estimated",
+        "method": "Outsourcing partner headcount not known; averages from monthly snapshots"
+      },
+      "label": "estimated",
+      "year_to_date": false,
+      "has_evidence": true
+    },
+    {
+      "year": 2021,
+      "unique_people": {
+        "value": 31,
+        "label": "self_reported"
+      },
+      "full_time_us": {
+        "value": 14,
+        "label": "self_reported"
+      },
+      "full_time_non_us": {
+        "value": 8,
+        "label": "self_reported"
+      },
+      "contractor_us": {
+        "value": 3,
+        "label": "self_reported"
+      },
+      "contractor_non_us": {
+        "value": 4,
+        "label": "self_reported"
+      },
+      "outsourced_people": {
+        "value": null,
+        "label": "unknown"
+      },
+      "average_headcount": {
+        "value": 26.4,
+        "label": "self_reported"
+      },
+      "average_full_time": {
+        "value": 19.8,
+        "label": "self_reported"
+      },
+      "average_contractor": {
+        "value": 6.6,
+        "label": "self_reported"
+      },
+      "label": "self_reported",
+      "year_to_date": false,
+      "has_evidence": true
+    },
+    {
+      "year": 2022,
+      "unique_people": {
+        "value": null,
+        "label": "unknown"
+      },
+      "full_time_us": {
+        "value": null,
+        "label": "unknown"
+      },
+      "full_time_non_us": {
+        "value": null,
+        "label": "unknown"
+      },
+      "contractor_us": {
+        "value": null,
+        "label": "unknown"
+      },
+      "contractor_non_us": {
+        "value": null,
+        "label": "unknown"
+      },
+      "outsourced_people": {
+        "value": null,
+        "label": "unknown"
+      },
+      "average_headcount": {
+        "value": null,
+        "label": "unknown"
+      },
+      "average_full_time": {
+        "value": null,
+        "label": "unknown"
+      },
+      "average_contractor": {
+        "value": null,
+        "label": "unknown"
+      },
+      "label": "unknown",
+      "year_to_date": false,
+      "has_evidence": true
+    },
+    {
+      "year": 2023,
+      "unique_people": {
+        "value": 27,
+        "label": "verified"
+      },
+      "full_time_us": {
+        "value": 12,
+        "label": "verified"
+      },
+      "full_time_non_us": {
+        "value": 7,
+        "label": "verified"
+      },
+      "contractor_us": {
+        "value": 3,
+        "label": "verified"
+      },
+      "contractor_non_us": {
+        "value": 5,
+        "label": "verified"
+      },
+      "outsourced_people": {
+        "value": 0,
+        "label": "verified"
+      },
+      "average_headcount": {
+        "value": 23.5,
+        "label": "verified"
+      },
+      "average_full_time": {
+        "value": 17.2,
+        "label": "verified"
+      },
+      "average_contractor": {
+        "value": 6.3,
+        "label": "verified"
+      },
+      "label": "verified",
+      "year_to_date": false,
+      "has_evidence": true
+    },
+    {
+      "year": 2024,
+      "unique_people": {
+        "value": 25,
+        "label": "verified"
+      },
+      "full_time_us": {
+        "value": 11,
+        "label": "verified"
+      },
+      "full_time_non_us": {
+        "value": 7,
+        "label": "verified"
+      },
+      "contractor_us": {
+        "value": 2,
+        "label": "verified"
+      },
+      "contractor_non_us": {
+        "value": 5,
+        "label": "verified"
+      },
+      "outsourced_people": {
+        "value": 0,
+        "label": "verified"
+      },
+      "average_headcount": {
+        "value": 21.8,
+        "label": "verified"
+      },
+      "average_full_time": {
+        "value": 16.4,
+        "label": "verified"
+      },
+      "average_contractor": {
+        "value": 5.4,
+        "label": "verified"
+      },
+      "label": "verified",
+      "year_to_date": false,
+      "has_evidence": true
+    },
+    {
+      "year": 2025,
+      "unique_people": {
+        "value": 24,
+        "label": "verified"
+      },
+      "full_time_us": {
+        "value": 11,
+        "label": "verified"
+      },
+      "full_time_non_us": {
+        "value": 6,
+        "label": "verified"
+      },
+      "contractor_us": {
+        "value": 2,
+        "label": "verified"
+      },
+      "contractor_non_us": {
+        "value": 5,
+        "label": "verified"
+      },
+      "outsourced_people": {
+        "value": 0,
+        "label": "verified"
+      },
+      "average_headcount": {
+        "value": 20.9,
+        "label": "verified"
+      },
+      "average_full_time": {
+        "value": 15.6,
+        "label": "verified"
+      },
+      "average_contractor": {
+        "value": 5.3,
+        "label": "verified"
+      },
+      "label": "verified",
+      "year_to_date": false,
+      "has_evidence": true
+    },
+    {
+      "year": 2026,
+      "unique_people": {
+        "value": 23,
+        "label": "verified"
+      },
+      "full_time_us": {
+        "value": 10,
+        "label": "verified"
+      },
+      "full_time_non_us": {
+        "value": 6,
+        "label": "verified"
+      },
+      "contractor_us": {
+        "value": 2,
+        "label": "verified"
+      },
+      "contractor_non_us": {
+        "value": 5,
+        "label": "verified"
+      },
+      "outsourced_people": {
+        "value": 0,
+        "label": "verified"
+      },
+      "average_headcount": {
+        "value": 19.1,
+        "label": "verified"
+      },
+      "average_full_time": {
+        "value": 14.3,
+        "label": "verified"
+      },
+      "average_contractor": {
+        "value": 4.8,
+        "label": "verified"
+      },
+      "label": "verified",
+      "year_to_date": true,
+      "has_evidence": true
+    }
+  ],
+  "totals": {
+    "years_with_counts": 15,
+    "first_year": 2011,
+    "last_year": 2026,
+    "peak_unique_people": {
+      "value": 41,
+      "label": "estimated",
+      "method": "Payroll for staff; contractor months estimated from invoice counts",
+      "year": 2019
+    }
+  },
+  "studio_facts": {
+    "studio_name": {
+      "value": "Mossbell Studios",
+      "label": "verified"
+    },
+    "founded": {
+      "value": 2011,
+      "label": "verified"
+    },
+    "former_names": {
+      "value": "1",
+      "label": "self_reported"
+    },
+    "model_own_ip_pct": {
+      "value": 50,
+      "label": "estimated",
+      "method": "Share of staff-months per project type"
+    },
+    "model_work_for_hire_pct": {
+      "value": 25,
+      "label": "estimated",
+      "method": "Share of staff-months per project type"
+    },
+    "model_porting_pct": {
+      "value": 15,
+      "label": "estimated",
+      "method": "Share of staff-months per project type"
+    },
+    "model_outsourcing_pct": {
+      "value": 5,
+      "label": "estimated",
+      "method": "Share of staff-months per project type"
+    },
+    "model_publishing_pct": {
+      "value": 0,
+      "label": "verified"
+    },
+    "model_live_ops_pct": {
+      "value": 5,
+      "label": "estimated",
+      "method": "Share of staff-months per project type"
+    },
+    "peak_headcount": {
+      "value": 41,
+      "label": "verified"
+    },
+    "peak_headcount_year": {
+      "value": 2019,
+      "label": "verified"
+    },
+    "current_headcount": {
+      "value": 23,
+      "label": "verified"
+    },
+    "engines_used": {
+      "value": "Unreal 4.27 and 5.3, Unity 2019.4 to 2021.3, in-house C++ engine (2011-2018), Godot 4.2 (one jam)",
+      "label": "self_reported"
+    },
+    "history_events": {
+      "value": "porting team acquired in 2016; on-premise Perforce server retired for GitHub in 2019; HR system migrated in 2022",
+      "label": "self_reported"
+    }
+  },
+  "projects": [
+    {
+      "project": "Game A",
+      "type": "own game",
+      "engine": "Unreal 5.3",
+      "platforms": "PC, PS5, Xbox Series",
+      "genre": "action adventure",
+      "status": "shipped",
+      "start": "2019-03",
+      "end": "2023-10",
+      "peak_team": {
+        "value": 24,
+        "label": "verified"
+      },
+      "ownership": "own",
+      "label": "verified",
+      "restriction_flags": []
+    },
+    {
+      "project": "Game C",
+      "type": "client game",
+      "engine": "Unity 2019.4",
+      "platforms": "iOS, Android",
+      "genre": "casual puzzle",
+      "status": "shipped",
+      "start": "2016-06",
+      "end": "2019-02",
+      "peak_team": {
+        "value": 12,
+        "label": "verified"
+      },
+      "ownership": "client_owned",
+      "label": "verified",
+      "restriction_flags": [
+        "client_owned"
+      ]
+    },
+    {
+      "project": "Game D",
+      "type": "own game",
+      "engine": "In-house C++ engine",
+      "platforms": "PC",
+      "genre": "strategy",
+      "status": "shipped",
+      "start": "2011-05",
+      "end": "2016-11",
+      "peak_team": {
+        "value": 14,
+        "label": "verified"
+      },
+      "ownership": "own",
+      "label": "verified",
+      "restriction_flags": []
+    },
+    {
+      "project": "Engine E",
+      "type": "engine",
+      "engine": "In-house C++ engine",
+      "platforms": "PC, mobile",
+      "genre": "2D/3D engine",
+      "status": "shipped",
+      "start": "2011-03",
+      "end": "2018-12",
+      "peak_team": {
+        "value": 5,
+        "label": "verified"
+      },
+      "ownership": "own",
+      "label": "verified",
+      "restriction_flags": []
+    },
+    {
+      "project": "Game F",
+      "type": "own game",
+      "engine": "Unity 2021.3",
+      "platforms": "iOS, Android, Switch",
+      "genre": "casual merge",
+      "status": "live",
+      "start": "2021-04",
+      "end": null,
+      "peak_team": {
+        "value": 11,
+        "label": "verified"
+      },
+      "ownership": "own",
+      "label": "verified",
+      "restriction_flags": []
+    },
+    {
+      "project": "Prototype G",
+      "type": "prototype",
+      "engine": "Unreal 5.3",
+      "platforms": "PC",
+      "genre": "survival",
+      "status": "cancelled",
+      "start": "2024-03",
+      "end": "2025-01",
+      "peak_team": {
+        "value": 6,
+        "label": "verified"
+      },
+      "ownership": "own",
+      "label": "verified",
+      "restriction_flags": []
+    },
+    {
+      "project": "Jam H",
+      "type": "game jam",
+      "engine": "Godot 4.2",
+      "platforms": "PC",
+      "genre": "arcade",
+      "status": "prototype",
+      "start": "2024-08",
+      "end": "2024-08",
+      "peak_team": {
+        "value": 4,
+        "label": "self_reported"
+      },
+      "ownership": "own",
+      "label": "self_reported",
+      "restriction_flags": []
+    },
+    {
+      "project": "Tool J",
+      "type": "tool",
+      "engine": "Python, Qt",
+      "platforms": "Windows",
+      "genre": "build and asset pipeline",
+      "status": "live",
+      "start": "2014-02",
+      "end": null,
+      "peak_team": {
+        "value": 3,
+        "label": "verified"
+      },
+      "ownership": "own",
+      "label": "verified",
+      "restriction_flags": []
+    },
+    {
+      "project": "Port K",
+      "type": "client game",
+      "engine": "Unity 2020.3",
+      "platforms": "Switch",
+      "genre": "racing",
+      "status": "shipped",
+      "start": "2020-02",
+      "end": "2020-11",
+      "peak_team": {
+        "value": 5,
+        "label": "verified"
+      },
+      "ownership": "client_owned",
+      "label": "verified",
+      "restriction_flags": [
+        "client_owned"
+      ]
+    },
+    {
+      "project": "Co-dev M",
+      "type": "client game",
+      "engine": "Unreal 4.27",
+      "platforms": "PC, PS5",
+      "genre": "shooter",
+      "status": "shipped",
+      "start": "2020-06",
+      "end": "2022-09",
+      "peak_team": {
+        "value": 9,
+        "label": "self_reported"
+      },
+      "ownership": "unclear",
+      "label": "self_reported",
+      "restriction_flags": []
+    }
+  ],
+  "systems": {
+    "source_control": {
+      "status": "inspected",
+      "tools": "Perforce (2011-2019), GitHub + LFS (2019-)",
+      "years": "2011-2026",
+      "notes": "Old Perforce server kept read-only"
+    },
+    "work_tracking": {
+      "status": "inspected",
+      "tools": "Jira, Trello (early)",
+      "years": "2014-2026",
+      "notes": null
+    },
+    "design_knowledge": {
+      "status": "inspected",
+      "tools": "Confluence, Google Docs",
+      "years": "2013-2026",
+      "notes": "Page history kept in Confluence"
+    },
+    "builds_ci": {
+      "status": "inspected",
+      "tools": "Jenkins (to 2023), GitHub Actions",
+      "years": "2017-2026",
+      "notes": "Jenkins history exported before retirement"
+    },
+    "crash_reports": {
+      "status": "inspected",
+      "tools": "Sentry, Unreal Crash Reporter",
+      "years": "2019-2026",
+      "notes": null
+    },
+    "profiling": {
+      "status": "inspected",
+      "tools": "Unreal Insights, Unity Profiler, PIX",
+      "years": "2018-2026",
+      "notes": "Captures on the build server"
+    },
+    "telemetry": {
+      "status": "inspected",
+      "tools": "GameAnalytics, BigQuery",
+      "years": "2021-2026",
+      "notes": null
+    },
+    "qa_playtest": {
+      "status": "self_reported",
+      "tools": "Spreadsheets, certification reports",
+      "years": "2014-2026",
+      "notes": "Cert reports for client projects"
+    },
+    "art_source": {
+      "status": "inspected",
+      "tools": "Photoshop, Maya, Blender, Substance, ZBrush",
+      "years": "2011-2026",
+      "notes": null
+    },
+    "engine_content": {
+      "status": "inspected",
+      "tools": "Unreal assets, Unity scenes",
+      "years": "2016-2026",
+      "notes": null
+    },
+    "audio": {
+      "status": "inspected",
+      "tools": "FMOD, WAV source",
+      "years": "2013-2026",
+      "notes": null
+    },
+    "narrative_localisation": {
+      "status": "inspected",
+      "tools": "Ink, spreadsheets",
+      "years": "2016-2026",
+      "notes": null
+    },
+    "production_client": {
+      "status": "self_reported",
+      "tools": "Excel milestone schedules, contracts",
+      "years": "2014-2024",
+      "notes": null
+    },
+    "communication": {
+      "status": "inspected",
+      "tools": "Google Workspace, Slack, Discord",
+      "years": "2011-2026",
+      "notes": null
+    },
+    "player_support_community": {
+      "status": "inspected",
+      "tools": "Discord community, store reviews",
+      "years": "2021-2026",
+      "notes": null
+    },
+    "liveops_backend": {
+      "status": "inspected",
+      "tools": "PlayFab, Firebase",
+      "years": "2021-2026",
+      "notes": null
+    },
+    "business_systems": {
+      "status": "inspected",
+      "tools": "Xero, HubSpot, HR system, IT service desk",
+      "years": "2012-2026",
+      "notes": "Staff personal data: counts only"
+    },
+    "servers_storage": {
+      "status": "inspected",
+      "tools": "NAS, build server, two backup drives",
+      "years": "2011-2026",
+      "notes": null
+    }
+  },
+  "validation": {
+    "ok": true,
+    "errors": [],
+    "warnings": [
+      "Staff by year 2020: splits add up to 32 of 36 unique people; the rest are taken as outsourced (unknown split)",
+      "Staff by year 2021: splits add up to 29 of 31 unique people; the rest are taken as outsourced (unknown split)"
+    ]
+  }
+}

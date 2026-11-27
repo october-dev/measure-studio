@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write synthetic sibling results in the shapes measure-code, measure-data, measure-art and measure-disk produce.
 
-Used by tests/selftest.sh to check `studio.py summary` on real output shapes (two repos that share one person,
+Used by tests/selftest.sh to check `studio.py manifest` on real output shapes (two repos that share one person,
 a data run with email, chat, tickets, a wiki, a database and a drive, one art library and one disk scan).
 Every value here is invented. Usage: python3 tests/fill_measures.py <out>
 """
