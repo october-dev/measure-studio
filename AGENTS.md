@@ -1,0 +1,9 @@
+# AGENTS.md
+
+This repository is the **measure-studio** agent skill (its frontmatter name is `assess-studio-data`). Its instructions are in [SKILL.md](SKILL.md).
+
+- When the user asks for measure-studio, a studio data assessment, a buyer's data intake form, or anything the `description` in SKILL.md covers, read `SKILL.md` and follow it, including the "October orchestration (added)" section at the end. `<skill-dir>` in it means the folder holding SKILL.md (this repository).
+- It calls the sibling skills measure-disk, measure-code, measure-data, measure-art and master-valuate; SKILL.md has their install links. Run them in full mode unless the user asks for simple mode.
+- `scripts/studio.py` needs only Python 3.9+ and its standard library. `scripts/build_templates.py` (maintainers only) needs openpyxl.
+- The text of SKILL.md above the separator is the original author's, used with permission: do not edit it. Add October changes below the separator.
+- After changing anything in this repository, run `bash tests/selftest.sh`.

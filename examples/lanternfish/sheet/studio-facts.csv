@@ -1,0 +1,13 @@
+Field,Value,Label,Notes
+Founded (year),2014,Verified,Company registration
+Former studio names (or how many),1,Self-reported,One former trading name
+Studio model: own IP (%),45,Estimated,Share of staff-months per project type
+Studio model: work-for-hire / co-development (%),35,Estimated,Share of staff-months per project type
+Studio model: porting (%),10,Estimated,Share of staff-months per project type
+Studio model: art/QA outsourcing (%),5,Estimated,Share of staff-months per project type
+Studio model: publishing (%),0,Verified,Never published third-party games
+Studio model: live ops (%),5,Estimated,Share of staff-months per project type
+Peak headcount,27,Verified,2019
+Peak headcount year,2019,Verified,
+Current headcount,12,Verified,HR system
+Engines used (and versions),"Unity 2018-2022, Unreal 4.27 and 5.3, in-house 2D engine",Self-reported,

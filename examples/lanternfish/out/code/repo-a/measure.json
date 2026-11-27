@@ -1,0 +1,39 @@
+{
+  "schema": "october.measure/v1",
+  "kind": "code",
+  "repo_label": "repo-a",
+  "own_loc": {
+    "value": 182400,
+    "label": "verified",
+    "scope": "default branch, own code only"
+  },
+  "commits": {
+    "value": 9310,
+    "label": "verified"
+  },
+  "contributors": {
+    "value": 21,
+    "label": "verified",
+    "scope": "people, identities merged"
+  },
+  "pre_2025_commits": {
+    "value": 8120,
+    "label": "verified"
+  },
+  "pre_chatgpt_commits": {
+    "value": 6045,
+    "label": "verified"
+  },
+  "blueprints": {
+    "value": null,
+    "label": "unknown",
+    "notes": "TODO: repo-code-metadata"
+  },
+  "blueprint_nodes": {
+    "value": null,
+    "label": "unknown",
+    "notes": "TODO: repo-code-metadata"
+  },
+  "first_commit": "2014-07",
+  "last_commit": "2026-10"
+}

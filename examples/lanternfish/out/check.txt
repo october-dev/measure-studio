@@ -1,0 +1,3 @@
+categories: inspected 4, exists_inaccessible 1, self_reported 13, confirmed_not_used 0, unknown 0
+labelled JSON files checked: 2
+check OK

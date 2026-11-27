@@ -1,0 +1,129 @@
+{
+  "schema": "october.studio/v1",
+  "kind": "connectors",
+  "statuses": [
+    "inspected",
+    "exists_inaccessible",
+    "self_reported",
+    "confirmed_not_used",
+    "unknown"
+  ],
+  "note": "Walk measure-data's 226-tool list first, then these. Add any other connector the studio names.",
+  "connectors": {
+    "Mixpanel": {
+      "group": "telemetry",
+      "status": "confirmed_not_used",
+      "notes": ""
+    },
+    "Amplitude": {
+      "group": "telemetry",
+      "status": "confirmed_not_used",
+      "notes": ""
+    },
+    "GA4 / BigQuery": {
+      "group": "telemetry",
+      "status": "confirmed_not_used",
+      "notes": ""
+    },
+    "GameAnalytics": {
+      "group": "telemetry",
+      "status": "self_reported",
+      "notes": ""
+    },
+    "Unity Analytics": {
+      "group": "telemetry",
+      "status": "confirmed_not_used",
+      "notes": ""
+    },
+    "PostHog": {
+      "group": "telemetry",
+      "status": "confirmed_not_used",
+      "notes": ""
+    },
+    "Supabase": {
+      "group": "backend",
+      "status": "confirmed_not_used",
+      "notes": ""
+    },
+    "Firebase": {
+      "group": "backend",
+      "status": "self_reported",
+      "notes": ""
+    },
+    "PlayFab": {
+      "group": "backend",
+      "status": "self_reported",
+      "notes": ""
+    },
+    "Nakama": {
+      "group": "backend",
+      "status": "confirmed_not_used",
+      "notes": ""
+    },
+    "AWS": {
+      "group": "backend",
+      "status": "confirmed_not_used",
+      "notes": ""
+    },
+    "GCP": {
+      "group": "backend",
+      "status": "confirmed_not_used",
+      "notes": ""
+    },
+    "Cloudflare R2": {
+      "group": "backend",
+      "status": "confirmed_not_used",
+      "notes": ""
+    },
+    "Cloudflare D1": {
+      "group": "backend",
+      "status": "confirmed_not_used",
+      "notes": ""
+    },
+    "Cloudflare Workers": {
+      "group": "backend",
+      "status": "confirmed_not_used",
+      "notes": ""
+    },
+    "Google Play Console": {
+      "group": "store",
+      "status": "exists_inaccessible",
+      "notes": ""
+    },
+    "App Store Connect": {
+      "group": "store",
+      "status": "exists_inaccessible",
+      "notes": ""
+    },
+    "Steam": {
+      "group": "store",
+      "status": "self_reported",
+      "notes": ""
+    },
+    "AdMob": {
+      "group": "ads",
+      "status": "self_reported",
+      "notes": ""
+    },
+    "Google Ads": {
+      "group": "ads",
+      "status": "confirmed_not_used",
+      "notes": ""
+    },
+    "Meta Ads": {
+      "group": "ads",
+      "status": "confirmed_not_used",
+      "notes": ""
+    },
+    "AppLovin": {
+      "group": "ads",
+      "status": "confirmed_not_used",
+      "notes": ""
+    },
+    "Unity Ads": {
+      "group": "ads",
+      "status": "unknown",
+      "notes": ""
+    }
+  }
+}

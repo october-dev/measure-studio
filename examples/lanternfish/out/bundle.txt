@@ -1,0 +1,14 @@
+wrote examples/lanternfish/out/studio-bundle-2026-11-27.zip  (12 files)
+        1303  assessment-runbook.md
+        5119  categories.json
+        2771  connectors.json
+       18640  staff.json
+         784  code/repo-a/measure.json
+         146  code/repo-a/report.md
+         672  research/01-workforce.md
+         677  research/02-code.md
+         665  research/03-production.md
+         681  research/04-pipeline.md
+         632  research/05-content.md
+         639  research/06-comms-business.md
+send this zip plus the filled staff sheet
