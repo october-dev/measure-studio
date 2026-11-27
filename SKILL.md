@@ -378,7 +378,10 @@ Install each one next to this skill (same skills folder for your agent: `~/.clau
 | 2 | [measure-code](https://github.com/october-dev/measure-code) | Each repo, following section 8: own lines of code after the exclusions, commits, contributors (hashed, merged), PRs, source and test files, first/last commit, per-year people, ticket keys in commits; for Unreal projects it runs the Blueprint counter. Produces the block-E code table | `git clone https://github.com/october-dev/measure-code <skills>/measure-code` |
 | 3 | [measure-data](https://github.com/october-dev/measure-data) | Exports and connectors: chat, mail, tickets, wikis, databases, telemetry, Drive and the 226-tool list | `git clone https://github.com/october-dev/measure-data <skills>/measure-data` |
 | 4 | [measure-art](https://github.com/october-dev/measure-art) | Art and animation source, audio middleware projects, engine content, localisation tables | `git clone https://github.com/october-dev/measure-art <skills>/measure-art` |
-| 5 | [master-valuate](https://github.com/october-dev/master-valuate) | Combines every output into one report in the buyer's format (below) | `git clone https://github.com/october-dev/master-valuate <skills>/master-valuate` |
+
+These four are all a studio run needs. `studio.py summary` (step 9) writes the per-studio summary and `studio.py bundle` (step 10) packs it with everything else that is safe to send.
+
+If you were told to install master-valuate: it isn't needed for a studio run. Skip it; the bundle is the deliverable.
 
 If a sibling is missing, say so, mark the categories it would have measured `unknown`, and carry on. Never invent its numbers. Follow each sibling's own SKILL.md for its flags and privacy rules.
 
@@ -394,10 +397,10 @@ Every sibling skill runs in **full mode** by default. Use a sibling's simple (sa
 6. **measure-art** on art, audio and engine content folders: `<out>/art/<label>/`.
 7. **Connectors check** (below), then fill `categories.json` (status, tools, restriction flags) from steps 2 to 6.
 8. **Check.** `python3 <skill-dir>/scripts/studio.py check <out>`. It fails if a category or connector has no status, a number has no label, an estimate has no method, or a zero sits where the label says unknown. Fix and re-run until it passes.
-9. **master-valuate** over `<out>` (and over several studios' bundles, if you are combining them) to write `combined-report.md` and `combined.json` in the buyer's format.
-10. **Bundle.** `python3 <skill-dir>/scripts/studio.py bundle <out>` zips only what is safe to send (manifests, reports, `measure.json` files, `staff.json`, `categories.json`, `connectors.json`, the research notes) into `<out>/studio-bundle-<date>.zip` and prints every file in it. It never includes `.state/` folders or raw data, and refuses files that contain an email address or an absolute path.
+9. **Summary.** `python3 <skill-dir>/scripts/studio.py summary <out>` reads every `measure.json` under `<out>` with `staff.json`, `tools.json`, `categories.json` and `connectors.json`, and writes `<out>/studio-summary.md`: this studio's totals in the buyer's format (see "Studio summary" below). It is a per-studio summary of counts and labels, nothing more. Re-run it whenever a result changes.
+10. **Bundle.** `python3 <skill-dir>/scripts/studio.py bundle <out>` zips only what is safe to send (`studio-summary.md`, manifests, reports, `measure.json` files, `staff.json`, `tools.json`, `categories.json`, `connectors.json`, the research notes) into `<out>/studio-bundle-<date>.zip` and prints every file in it. It never includes `.state/` folders or raw data, and refuses files that contain an email address or an absolute path.
 
-**Quick mode** (section "Pick a mode" above) is for when the information comes from a conversation or questionnaire, not from systems: steps 1, 2, 7, 8 and 10, with most categories `self_reported` or `unknown` (fine if labelled). Whenever a sibling skill does run, it runs in full mode unless the user explicitly asked for simple mode. **Full mode**: all ten steps, with the workstreams of section 7 run by parallel agents where the runtime allows.
+**Quick mode** (section "Pick a mode" above) is for when the information comes from a conversation or questionnaire, not from systems: steps 1, 2, 7, 8, 9 and 10, with most categories `self_reported` or `unknown` (fine if labelled). Whenever a sibling skill does run, it runs in full mode unless the user explicitly asked for simple mode. **Full mode**: all ten steps, with the workstreams of section 7 run by parallel agents where the runtime allows.
 
 ### Labels
 
@@ -477,23 +480,23 @@ Before measuring anything:
 
 ### Staff by year
 
-The studio fills `templates/staff-by-year.xlsx` (sheets: Instructions, Staff by year, Studio facts, Projects, Systems, Tools). Per year it gives unique people, full-time US and non-US, contractor/part-time US and non-US, outsourced people where known, average headcount (person-days / 365) and a label. `studio.py sheet` turns it into `staff.json`. The sheet is authoritative for headcount; measure-code's per-year unique authors (hashed, merged across repos) corroborate it. master-valuate merges the two.
+The studio fills `templates/staff-by-year.xlsx` (sheets: Instructions, Staff by year, Studio facts, Projects, Systems, Tools). Per year it gives unique people, full-time US and non-US, contractor/part-time US and non-US, outsourced people where known, average headcount (person-days / 365) and a label. `studio.py sheet` turns it into `staff.json`. The sheet is authoritative for headcount; measure-code's per-year unique authors (hashed, merged across repos) corroborate it. `studio.py summary` shows the two side by side.
 
-### Combined output
+### Studio summary
 
-The combined report follows the buyer's format: **organised by repo and by system, totals only, never split by studio.** master-valuate writes `combined-report.md` and `combined.json` with these sections, in order:
+`studio.py summary` writes `studio-summary.md` in the buyer's format, **organised by repo and by system, totals only**, for this one studio. Sections, in order:
 
-1. Headline totals: repos, distinct commits, pre-2025 and pre-ChatGPT commits, own lines of code, contributors (people, merged), years of operation (one number, from the first dataset's start to the last dataset's end, plus the date range), installs and users (separate units).
+1. Headline totals: repos, commits, pre-2025 and pre-ChatGPT commits, own lines of code, Blueprints and Blueprint nodes, contributors (people merged across repos on their hashed identities where every repo has them; otherwise the per-repo maximum, labelled as such), years of operation (one number, from the first dataset's start to the last dataset's end, plus the date range), installs and users (separate units).
 2. Communications: email, chat and meetings, as totals per system type.
-3. Files: Google Drive, NAS, disks, cloud storage.
-4. Code repos: one table, one row per repo under a neutral label, then totals.
-5. Telemetry, databases and backends.
+3. Files: shared drives, NAS, disks, by type.
+4. Code repos: the block-E table, one row per repo under its neutral folder label, then a Total row.
+5. Telemetry, databases and backends, with the connectors check.
 6. Art, audio and engine content.
 7. Work tracking, design docs, QA and pipeline (builds, crashes, profiling).
-8. Traceable work (block F above).
-9. Staff by year (sheet plus git).
-10. Restrictions and labels summary.
-11. Buyer intake block (block H above).
+8. Staff by year (sheet plus git).
+9. Category statuses, restriction flags, the Tools tab and a count of labels.
+
+Every number keeps its label; unknown stays `unknown`, never 0. The manifest of section 6 above (blocks A to H) is still written as that section says; the summary gives the figures for blocks B, D, E and G.
 
 ### Code metrics
 
@@ -503,4 +506,4 @@ For Unreal projects the Blueprint counter runs on each project folder: `python3 
 
 ### What to send back
 
-Two files: `<out>/studio-bundle-<date>.zip` from step 10, and the filled staff sheet. Nothing else is needed. Never send raw exports, `.state/` folders, `secrets.local.env`, credentials or anything with names in it.
+Two files: `<out>/studio-bundle-<date>.zip` from step 10 (it holds `studio-summary.md`), and the filled staff sheet. Nothing else is needed. Never send raw exports, `.state/` folders, `secrets.local.env`, credentials or anything with names in it.

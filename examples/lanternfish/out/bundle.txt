@@ -1,8 +1,9 @@
-wrote examples/lanternfish/out/studio-bundle-2026-11-27.zip  (13 files)
-        1303  assessment-runbook.md
+wrote examples/lanternfish/out/studio-bundle-2026-11-27.zip  (14 files)
+        1314  assessment-runbook.md
         5119  categories.json
         2771  connectors.json
        18640  staff.json
+        6264  studio-summary.md
        62894  tools.json
         2246  code/repo-a/measure.json
          966  code/repo-a/report.md

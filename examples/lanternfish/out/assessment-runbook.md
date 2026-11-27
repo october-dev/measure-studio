@@ -29,7 +29,7 @@ Resume from this file on later runs. Newest version first.
 - [ ] Connectors check done (`connectors.json`)
 - [ ] Every category has a status (`categories.json`)
 - [ ] `studio.py check` passes
-- [ ] master-valuate combined report written
+- [ ] `studio.py summary` written (`studio-summary.md`)
 - [ ] `studio.py bundle` made
 
 ## Next inputs that would improve the numbers

@@ -3,7 +3,9 @@
 # the blank template, and broken sheets that must be refused), check (passes when complete, fails on missing
 # statuses, unlabelled numbers and zeros that should be unknown) and bundle (only safe files; refuses leaks).
 # Also the Tools tab (tools.json; secrets anywhere in the sheet are refused) and that bundle never takes secrets.local.env.
-# Also checks that SKILL.md starts with the broker's text and has valid frontmatter, and that
+# Also summary (studio-summary.md from the example workspace and from synthetic results in every sibling's shape),
+# that no link to a skill outside the run and no money wording is left in the orchestration, docs or summary,
+# and that SKILL.md starts with the broker's text and has valid frontmatter, and that
 # scripts/count_blueprints.py is the SKILL.md appendix verbatim, compiles and runs (empty folder, LFS pointer).
 # Usage: bash tests/selftest.sh   (PY=/path/to/python3 to pick an interpreter)
 set -euo pipefail
@@ -32,11 +34,32 @@ head, tail = t.split("## October orchestration (added)")
 assert "<!-- Everything above this line is the original" in head
 assert "## 8. Counting code (own code only)" in head and "## Appendix: Blueprint counter" in head
 for k in ["source_control", "servers_storage", "pre_chatgpt", "2022-11-30", "client_owned", "Mixpanel", "Cloudflare",
-          "count_blueprints.py", "section 8", "block-E", "staff-by-year.xlsx", "measure-disk", "master-valuate",
-          "full mode", "Tools tab", "secrets.local.env", "Not sure"]:
+          "count_blueprints.py", "section 8", "block-E", "staff-by-year.xlsx", "measure-disk", "studio.py summary",
+          "studio-summary.md", "full mode", "Tools tab", "secrets.local.env", "Not sure",
+          "If you were told to install master-valuate: it isn't needed for a studio run. Skip it; the bundle is the deliverable."]:
     assert k in tail, k
-for bad in ["repo-code-metadata", "TODO: repo-code", "coming"]:
+for bad in ["repo-code-metadata", "TODO: repo-code", "coming", "github.com/october-dev/master-valuate", "combined-report",
+            "combined.json"]:
     assert bad not in tail, bad
+# the skipped skill is named only in the note that tells an agent to skip it; no money wording in October's section
+import re
+rest = "\n".join(l for l in tail.split("\n") if "If you were told to install master-valuate" not in l)
+assert "valuate" not in rest, "master-valuate is still part of the run"
+m = re.search(r"(?i)pric|valuation|\$ ?\d|\brates?\b|per hour|worth", rest)
+assert not m, "money wording in the orchestration section: " + m.group(0)
+EOF
+"$PY" - "$HERE" <<'EOF'
+import os, sys
+root = sys.argv[1]
+for dp, dn, fn in os.walk(root):
+    dn[:] = [d for d in dn if d != ".git"]
+    for f in fn:
+        p = os.path.join(dp, f)
+        if f.endswith((".xlsx", ".pyc", ".zip")) or f == "selftest.sh":
+            continue
+        t = open(p, encoding="utf-8", errors="replace").read()
+        assert "github.com/october-dev/master-valuate" not in t, p
+        assert "pricing_worksheet" not in t, p
 EOF
 pass "SKILL.md frontmatter and orchestration section"
 
@@ -247,6 +270,75 @@ assert "**Total**" in r and "unknown" not in r and "TODO" not in r
 EOF
 pass "check passes on the filled workspace; the code result has every block-E field and labelled Blueprint figures"
 
+# --- summary: the example workspace, then synthetic results in each sibling's shape
+money_free() {  # $1 = file; no prices, rates or valuations in a summary
+  "$PY" - "$1" <<'EOF'
+import re, sys
+t = open(sys.argv[1], encoding="utf-8").read()
+m = re.search(r"(?i)pric|valuat|\$ ?\d|\brates?\b|per hour|worth|\busd\b|\beur\b", t)
+assert not m, "money wording in studio-summary.md: " + m.group(0)
+EOF
+}
+"$PY" "$S" summary "$OUT" >"$WORK/summary.log"
+grep -q "wrote .*studio-summary.md: 1 repos" "$WORK/summary.log"
+money_free "$OUT/studio-summary.md"
+"$PY" - "$OUT/studio-summary.md" <<'EOF'
+import sys
+t = open(sys.argv[1], encoding="utf-8").read()
+for s in ["## 1. Headline totals", "## 2. Communications", "## 3. Files", "## 4. Code repos (block E)",
+          "## 5. Telemetry, databases and backends", "## 6. Art, audio and engine content",
+          "## 7. Work tracking, design docs, QA and pipeline", "## 8. Staff by year (sheet plus git)",
+          "## 9. Category statuses, restrictions and labels"]:
+    assert s in t, s
+assert t.index("## 1.") < t.index("## 4.") < t.index("## 9.")
+for k in ["| Repos | 1 |", "| Commits | 2,140 |", "| Commits before 2025-01-01 | 2,140 |",
+          "| Commits before 2022-11-30 (pre-ChatGPT) | 0 |", "| Own lines of code | 41,200 |",
+          "| Blueprints / Blueprint nodes | 312 / 18,940 |", "| Contributors (people) | 6 | one repo |",
+          "| Years of operation | 0.8 |", "2023-04-01 (code) to 2024-02-01 (code)",
+          "| repo-a | prototype | Unreal 5.3 | Git (GitHub) | 41,200 | C++ | 312 | 18,940 | 2,140 | 6 | 318 | 91.5% |",
+          "| **Total** |", "| 2019 | 27 (est.) |", "| 2021 | 20 (self) |", "| 2022 | unknown |",
+          "| Builds & CI | exists_inaccessible |", "| Business systems | self_reported | Xero | staff_personal_data |",
+          "GameAnalytics (self reported)", "Still to ask about: Trello, Unity Ads.", "Labels on the numbers"]:
+    assert k in t, k
+assert "Prototype E" not in t, "project names stay out; repos appear under folder labels"
+row2022 = [l for l in t.splitlines() if l.startswith("| 2022 |")][0]
+assert "| 0 |" not in row2022, "unknown year shown as 0"
+EOF
+cmp -s "$OUT/studio-summary.md" "$HERE/examples/lanternfish/out/studio-summary.md" || { echo "FAIL - examples/lanternfish/out/studio-summary.md is stale: re-run summary on the example"; diff "$OUT/studio-summary.md" "$HERE/examples/lanternfish/out/studio-summary.md" | head; exit 1; }
+pass "summary writes studio-summary.md for the example (headline totals, code table, staff by year, statuses; no money wording)"
+
+SUM="$WORK/sum"; cp -r "$OUT" "$SUM"; rm -rf "$SUM/code/repo-a"
+"$PY" "$HERE/tests/fill_measures.py" "$SUM"
+"$PY" "$S" check "$SUM" >/dev/null || { "$PY" "$S" check "$SUM"; exit 1; }
+"$PY" "$S" summary "$SUM" >"$WORK/summary2.log"
+grep -q "2 repos, 6 data sources, 1 art, 1 disk" "$WORK/summary2.log"
+money_free "$SUM/studio-summary.md"
+"$PY" - "$SUM/studio-summary.md" <<'EOF'
+import sys
+t = open(sys.argv[1], encoding="utf-8").read()
+for k in ["| Repos | 2 |", "| Commits | 1,500 |", "| Commits before 2025-01-01 | 1,400 |",
+          "| Commits before 2022-11-30 (pre-ChatGPT) | 900 |", "| Own lines of code | 70,000 |",
+          "| Blueprints / Blueprint nodes | 40 / 2,500 |",
+          "| Contributors (people) | 4 (est.) | people merged across repos on hashed identities |",
+          "2015-06-01 (data) to 2025-03-01 (code)", "| Years of operation | 9.7 |",
+          "| Email | 1 | 2 mailboxes | 9,000 |", "| Chat | 1 | 30 channels | 40,000 |", "| Meetings | - | unknown |",
+          "| Shared drive or folder export | drive-a | 8,000 | 90.0 GB |",
+          "| Machine or drive | disk/build-pc | 120,000 | 800.0 GB |",
+          "| repo-b | own_game | unity 2021.3 | git | 50,000 | C# | n/a | n/a | 1,000 | 3 (est.) |",
+          "| repo-c | own_game | unreal 5.2 | git | 20,000 | C++ | 40 | 2,500 | 500 | 2 (est.) |",
+          "| db-a | sql | 30 | 5,000,000 | 2.0 GB |", "| art/nas | 6,000 | 2,000 | 3,000 | 1,000 | 400.0 GB | 1 / 0 | 12 |",
+          "Tickets (tickets-a): 7,000; by type: bug 3,000, task 4,000", "Wiki or design pages (wiki-a): 1,200",
+          "build logs 340 (est.)", "staff personal data (1 result)", "third party middleware (2 results)"]:
+    assert k in t, k
+y = {l.split("|")[1].strip(): l for l in t.split("## 8.")[1].split("## 9.")[0].splitlines() if l.startswith("| 20")}
+assert y["2018"].rstrip().endswith("| 2 (est.) |"), y["2018"]   # one shared person + one more, merged across repos
+assert y["2021"].rstrip().endswith("| 2 (est.) |"), y["2021"]
+EOF
+cp -r "$OUT/code/repo-a" "$SUM/code/repo-a"
+"$PY" "$S" summary "$SUM" >/dev/null
+grep -q "| Contributors (people) | 6 (est.) | per-repo maximum (people could not be merged across repos) |" "$SUM/studio-summary.md"
+pass "summary reads every sibling's shape: merges people across repos (4), falls back to a labelled per-repo maximum"
+
 cp -r "$OUT" "$WORK/c1"
 "$PY" - "$WORK/c1" <<'EOF'
 import json, sys, pathlib
@@ -292,7 +384,7 @@ test -s "$Z"
 "$PY" - "$Z" <<'EOF'
 import sys, zipfile
 names = set(zipfile.ZipFile(sys.argv[1]).namelist())
-for must in ["staff.json", "tools.json", "categories.json", "connectors.json", "assessment-runbook.md", "research/01-workforce.md",
+for must in ["studio-summary.md", "staff.json", "tools.json", "categories.json", "connectors.json", "assessment-runbook.md", "research/01-workforce.md",
              "research/06-comms-business.md", "code/repo-a/measure.json", "code/repo-a/report.md"]:
     assert must in names, must
 for n in names:

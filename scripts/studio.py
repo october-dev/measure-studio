@@ -5,6 +5,7 @@ Subcommands:
   init <out>                     create the workstream files, runbook, categories.json and connectors.json
   sheet <xlsx|csv> --out <out>   parse the filled staff sheet into <out>/staff.json and <out>/tools.json; refuses secrets
   check <out>                    every category and connector has a status, every number a label
+  summary <out>                  write studio-summary.md: per-studio totals from the measure.json files and the sheet
   bundle <out>                   zip the outputs that are safe to send into studio-bundle-<date>.zip
 """
 import argparse
@@ -325,7 +326,7 @@ Resume from this file on later runs. Newest version first.
 - [ ] Connectors check done (`connectors.json`)
 - [ ] Every category has a status (`categories.json`)
 - [ ] `studio.py check` passes
-- [ ] master-valuate combined report written
+- [ ] `studio.py summary` written (`studio-summary.md`)
 - [ ] `studio.py bundle` made
 
 ## Next inputs that would improve the numbers
@@ -1042,6 +1043,581 @@ def cmd_check(a):
     print("check OK")
 
 
+# ---------------------------------------------------------------- summary
+
+LABEL_RANK = {"verified": 0, "self_reported": 1, "estimated": 2}
+LABEL_MARK = {"verified": "", "self_reported": " (self)", "estimated": " (est.)"}
+EMAIL_KINDS = {"mbox"}
+CHAT_KINDS = {"slack", "discord"}
+TICKET_KINDS = {"jira", "clickup", "tickets"}
+DOC_KINDS = {"notion"}
+DB_KINDS = {"sql", "bigquery"}
+FILE_KINDS = {"files"}
+
+
+class Fig:
+    """A labelled number for the summary: value (or None), label, optional note."""
+
+    def __init__(self, value, label, note=None):
+        if value is None and label not in ("unknown", "not_applicable"):
+            label = "unknown"
+        self.value, self.label, self.note = value, label, note
+
+
+def _lab(x):
+    return x.get("label") if isinstance(x, dict) else x
+
+
+def _dig(d, path):
+    for k in path.split("."):
+        if not isinstance(d, dict) or k not in d:
+            return None
+        d = d[k]
+    return d
+
+
+def _default_label(doc):
+    """Label for a figure the sibling did not label itself: verified for a full run, estimated for a sampled one."""
+    return "estimated" if doc.get("estimate") or doc.get("mode") == "simple" else "verified"
+
+
+def labelled(doc, *paths, label_keys=()):
+    """First present field among paths, as a Fig. Handles {value, label} dicts and flat fields with a `labels` map."""
+    labels = doc.get("labels") if isinstance(doc.get("labels"), dict) else {}
+    for p in paths:
+        v = _dig(doc, p)
+        if isinstance(v, dict) and "value" in v:
+            return Fig(v.get("value"), v.get("label") or ("unknown" if v.get("value") is None else _default_label(doc)))
+        if v is None or isinstance(v, (dict, list, bool)):
+            continue
+        lab = None
+        for k in (p,) + tuple(label_keys):
+            if k in labels:
+                lab = _lab(labels[k])
+                break
+        return Fig(v, lab or _default_label(doc))
+    for k in label_keys:
+        if _lab(labels.get(k)) in ("not_applicable", "unknown"):
+            return Fig(None, _lab(labels[k]))
+    return Fig(None, "unknown")
+
+
+def combine(figs, how="sum"):
+    """Sum (or max) labelled figures. Unknown parts make the total a lower bound, labelled estimated."""
+    known = [f for f in figs if f.value is not None]
+    if not figs or all(f.label == "not_applicable" for f in figs):
+        return Fig(None, "not_applicable")
+    if not known:
+        return Fig(None, "unknown")
+    val = sum(f.value for f in known) if how == "sum" else max(f.value for f in known)
+    lab = max((f.label for f in known), key=lambda x: LABEL_RANK.get(x, 2))
+    missing = sum(1 for f in figs if f.value is None and f.label != "not_applicable")
+    note = None
+    if missing:
+        lab = "estimated"
+        note = f"lower bound: {missing} of {len(figs)} unknown"
+    return Fig(val, lab, note)
+
+
+class Labels:
+    def __init__(self):
+        self.count = {k: 0 for k in LABELS}
+
+    def fmt(self, f, unit="", pct=False):
+        if not isinstance(f, Fig):
+            f = Fig(f, "verified")
+        self.count[f.label if f.label in self.count else "unknown"] += 1
+        if f.value is None:
+            return "n/a" if f.label == "not_applicable" else "unknown"
+        v = f.value
+        if pct:
+            s = f"{v * 100:.1f}%" if v <= 1 else f"{v:.1f}%"
+        elif unit == "bytes":
+            s = human_bytes(v)
+        elif isinstance(v, float) and not v.is_integer():
+            s = f"{v:,.1f}"
+        else:
+            s = f"{int(v):,}"
+        s += LABEL_MARK.get(f.label, "")
+        if f.note:
+            s += f" ({f.note})"
+        return s
+
+
+def human_bytes(n):
+    for unit, size in (("TB", 1e12), ("GB", 1e9), ("MB", 1e6), ("KB", 1e3)):
+        if n >= size:
+            return f"{n / size:,.1f} {unit}"
+    return f"{int(n)} B"
+
+
+def _date(s):
+    if not isinstance(s, str):
+        return None
+    m = re.match(r"(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?", s)
+    if not m:
+        return None
+    return dt.date(int(m.group(1)), int(m.group(2) or 1), int(m.group(3) or 1))
+
+
+def load_measures(out):
+    """Every measure.json under <out> (never .state or raw folders), grouped by kind, with its folder label."""
+    found = {"code": [], "data": [], "art": [], "disk": []}
+    for p in output_files(out):
+        if p.name != "measure.json":
+            continue
+        try:
+            doc = json.loads(p.read_text(encoding="utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            continue
+        kind = doc.get("kind")
+        if kind in found:
+            found[kind].append((p.parent.relative_to(out).as_posix(), doc))
+    return found
+
+
+def merged_people(codes):
+    """Merge hashed people across repos (union on shared tokens). Returns (total, by_year) or None if any repo lacks them."""
+    if not codes or any(not isinstance(_dig(d, "people.persons"), list) for _, d in codes):
+        return None
+    parent = {}
+
+    def find(x):
+        while parent.setdefault(x, x) != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+    persons = []
+    for _, d in codes:
+        for pr in d["people"]["persons"]:
+            toks = [t for t in ([pr.get("key")] + list(pr.get("tokens") or [])) if t]
+            if not toks:
+                continue
+            for t in toks[1:]:
+                parent[find(t)] = find(toks[0])
+            persons.append((toks[0], pr.get("months") or []))
+    groups = {}
+    for tok, months in persons:
+        groups.setdefault(find(tok), set()).update(m[:4] for m in months if isinstance(m, str))
+    by_year = {}
+    for years in groups.values():
+        for y in years:
+            by_year[y] = by_year.get(y, 0) + 1
+    return len(groups), by_year
+
+
+def code_row(label, d):
+    """One block-E row for a repo, from measure-code's code_table or the labelled-number shape."""
+    ct = "code_table."
+    lk = {"own_loc": ("own_code.own_loc",), "commits": ("git.commits",), "contributors": ("people.merged_people",),
+          "blueprints": ("engine_content.blueprints",), "blueprint_nodes": ("engine_content.blueprint_nodes",),
+          "pct_merged": ("code_table.pct_merged",), "prs": ("code_table.prs_total",),
+          "test_files": ("tests.test_files",), "assets_own": ("own_code.assets_own",)}
+    r = {"label": label}
+    r["type"] = d.get("type") or _dig(d, ct + "type")
+    r["engine"] = d.get("engine") or _dig(d, ct + "engine")
+    r["vcs"] = d.get("vcs") or _dig(d, ct + "vcs")
+    r["primary_language"] = d.get("primary_language") or _dig(d, ct + "primary_language")
+    r["own_loc"] = labelled(d, "own_loc", ct + "own_loc", "own_code.own_loc", label_keys=lk["own_loc"])
+    r["blueprints"] = labelled(d, "blueprints", ct + "blueprints", "engine_content.blueprints", label_keys=lk["blueprints"])
+    r["blueprint_nodes"] = labelled(d, "blueprint_nodes", ct + "blueprint_nodes", "engine_content.blueprint_nodes",
+                                    label_keys=lk["blueprint_nodes"])
+    r["commits"] = labelled(d, "commits", ct + "commits", "git.commits", label_keys=lk["commits"])
+    r["contributors"] = labelled(d, "contributors", ct + "contributors_people", "people.merged_people",
+                                 label_keys=lk["contributors"])
+    r["prs"] = labelled(d, "prs", ct + "prs_total", ct + "prs_merged", label_keys=lk["prs"])
+    r["pct_merged"] = labelled(d, "pct_merged", ct + "pct_merged", label_keys=lk["pct_merged"])
+    r["source_files"] = labelled(d, "source_files", ct + "source_files", "tree.source_files")
+    r["test_files"] = labelled(d, "test_files", ct + "test_files", "tests.test_files", label_keys=lk["test_files"])
+    r["first"] = d.get("first_commit") or _dig(d, ct + "first_commit") or _dig(d, "git.first_commit")
+    r["last"] = d.get("last_commit") or _dig(d, ct + "last_commit") or _dig(d, "git.last_commit")
+    r["assets_own"] = labelled(d, "assets_own", ct + "assets_own", label_keys=lk["assets_own"])
+    r["assets_excluded"] = labelled(d, "assets_excluded", ct + "assets_excluded")
+    c25, cgp = _dig(d, "cutoffs.pre_2025"), _dig(d, "cutoffs.pre_chatgpt")
+    r["pre_2025"] = (Fig(c25.get("count"), c25.get("label") or _default_label(d)) if isinstance(c25, dict)
+                     else labelled(d, "pre_2025_commits", "git.pre_cutoff_commits", label_keys=("git.pre_cutoff_commits",)))
+    r["pre_chatgpt"] = (Fig(cgp.get("count"), cgp.get("label") or _default_label(d)) if isinstance(cgp, dict)
+                        else labelled(d, "pre_chatgpt_commits", "git.pre_chatgpt_commits",
+                                      label_keys=("git.pre_chatgpt_commits",)))
+    r["by_year"] = {y: v.get("unique_people") for y, v in (_dig(d, "people.by_year") or {}).items()
+                    if isinstance(v, dict)}
+    return r
+
+
+def data_sources(datas):
+    out = []
+    for folder, d in datas:
+        for s in d.get("sources") or ([d] if d.get("source") else []):
+            out.append(s)
+    return out
+
+
+def src_fig(s, key):
+    """A count from a measure-data source, labelled with the source's primary_count label (or the run's)."""
+    v = (s.get("counts") or {}).get(key)
+    if key == s.get("primary_unit") and v is None:
+        v = s.get("primary_count")
+    lab = _lab((s.get("labels") or {}).get("primary_count")) or _default_label(s)
+    return Fig(v, lab)
+
+
+def cmd_summary(a):
+    out = Path(a.out)
+    if not out.is_dir():
+        die(f"{out} is not a folder")
+
+    def load(name):
+        p = out / name
+        return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+    staff, tools, cats, conns = load("staff.json"), load("tools.json"), load("categories.json"), load("connectors.json")
+    m = load_measures(out)
+    codes = sorted(m["code"], key=lambda x: x[0])
+    srcs = data_sources(m["data"])
+    L = Labels()
+    md = []
+    add = md.append
+
+    add("# Studio summary")
+    add("")
+    add("Written by `studio.py summary` from the measure.json files, `staff.json`, `tools.json`, `categories.json` and "
+        "`connectors.json` in this folder. One studio, counts only: no names, no money figures. Every number carries "
+        "a label: plain = verified, (est.) = estimated, (self) = self-reported; `unknown` and `n/a` are written out, "
+        "never as 0. Repos appear under their folder labels only.")
+    add("")
+    add("Measured here: " + ", ".join(f"{len(m[k])} {k} result{'s' if len(m[k]) != 1 else ''}"
+                                      for k in ("code", "data", "art", "disk")) + ".")
+    add("")
+
+    # ---- 1. headline totals
+    rows = [code_row(lbl, d) for lbl, d in codes]
+    commits = combine([r["commits"] for r in rows])
+    pre25 = combine([r["pre_2025"] for r in rows])
+    pregpt = combine([r["pre_chatgpt"] for r in rows])
+    own = combine([r["own_loc"] for r in rows])
+    bps = combine([r["blueprints"] for r in rows])
+    bpn = combine([r["blueprint_nodes"] for r in rows])
+    mp = merged_people(codes)
+    if mp:
+        contrib = Fig(mp[0], "estimated", None)
+        contrib_how = "people merged across repos on hashed identities"
+    else:
+        contrib = combine([r["contributors"] for r in rows], how="max")
+        contrib_how = "per-repo maximum (people could not be merged across repos)" if len(rows) > 1 else "one repo"
+    spans = []  # (first, last, label, what)
+    for r in rows:
+        if _date(r["first"]) and _date(r["last"]):
+            spans.append((_date(r["first"]), _date(r["last"]), r["commits"].label if r["commits"].value is not None
+                          else "estimated", "code"))
+    for s in srcs:
+        sp = s.get("span") or {}
+        if _date(sp.get("first")) and _date(sp.get("last")):
+            spans.append((_date(sp["first"]), _date(sp["last"]),
+                          _lab((s.get("labels") or {}).get("span")) or _default_label(s), "data"))
+    for _, d in m["art"]:
+        sp = d.get("span") or {}
+        if _date(sp.get("first")) and _date(sp.get("last")):
+            spans.append((_date(sp["first"]), _date(sp["last"]), "estimated", "art"))
+    add("## 1. Headline totals")
+    add("")
+    add("| Item | Value | Notes |")
+    add("|---|---|---|")
+    add(f"| Repos | {L.fmt(Fig(len(rows), 'verified'))} | code results in this folder |")
+    add(f"| Commits | {L.fmt(commits)} | summed across repos; repos that share history are not de-duplicated here |")
+    add(f"| Commits before 2025-01-01 | {L.fmt(pre25)} | |")
+    add(f"| Commits before 2022-11-30 (pre-ChatGPT) | {L.fmt(pregpt)} | |")
+    add(f"| Own lines of code | {L.fmt(own)} | SKILL.md section 8 rules |")
+    add(f"| Blueprints / Blueprint nodes | {L.fmt(bps)} / {L.fmt(bpn)} | Unreal projects only |")
+    add(f"| Contributors (people) | {L.fmt(contrib)} | {contrib_how} |")
+    if spans:
+        first = min(spans, key=lambda x: x[0])
+        last = max(spans, key=lambda x: x[1])
+        yrs = round((last[1] - first[0]).days / 365.25, 1)
+        lab = max((first[2], last[2]), key=lambda x: LABEL_RANK.get(x, 2))
+        add(f"| Years of operation | {L.fmt(Fig(yrs, lab))} | {first[0].isoformat()} ({first[3]}) to "
+            f"{last[1].isoformat()} ({last[3]}): first dataset start to last dataset end; disk file dates are left out |")
+    else:
+        add(f"| Years of operation | {L.fmt(Fig(None, 'unknown'))} | no dated dataset measured yet |")
+    founded = ((staff or {}).get("studio_facts") or {}).get("founded")
+    if founded:
+        add(f"| Founded (staff sheet) | {founded.get('value') if founded.get('value') is not None else 'unknown'}"
+            f"{LABEL_MARK.get(founded.get('label'), '')} | year, from the Studio facts sheet |")
+    add(f"| Installs / users | {L.fmt(Fig(None, 'unknown'))} / {L.fmt(Fig(None, 'unknown'))} | separate units; "
+        "not measured by these skills (store consoles and telemetry, if exported) |")
+    add("")
+
+    # ---- 2. communications
+    add("## 2. Communications")
+    add("")
+    email = [s for s in srcs if s.get("source") in EMAIL_KINDS]
+    chat = [s for s in srcs if s.get("source") in CHAT_KINDS]
+    if email or chat:
+        add("| System type | Sources | Containers | Messages | People (hashed, distinct per source) |")
+        add("|---|---|---|---|---|")
+        if email:
+            add(f"| Email | {len(email)} | {L.fmt(combine([src_fig(s, 'mailboxes') for s in email]))} mailboxes | "
+                f"{L.fmt(combine([src_fig(s, 'messages') for s in email]))} | "
+                f"{L.fmt(combine([Fig(_dig(s, 'people.distinct'), _default_label(s)) for s in email], how='max'))} (max) |")
+        if chat:
+            add(f"| Chat | {len(chat)} | "
+                f"{L.fmt(combine([src_fig(s, 'conversations') if (s.get('counts') or {}).get('conversations') is not None else src_fig(s, 'channels') for s in chat]))} channels | "
+                f"{L.fmt(combine([src_fig(s, 'messages') for s in chat]))} | "
+                f"{L.fmt(combine([Fig(_dig(s, 'people.distinct'), _default_label(s)) for s in chat], how='max'))} (max) |")
+        add("| Meetings | - | unknown | unknown | unknown |")
+    else:
+        add("No email or chat export measured (measure-data). Status: see section 9.")
+    add("")
+
+    # ---- 3. files
+    add("## 3. Files")
+    add("")
+    drives = [s for s in srcs if s.get("source") in FILE_KINDS]
+    disks = sorted(m["disk"], key=lambda x: x[0])
+    if drives or disks:
+        add("| Where | Label | Files | Size |")
+        add("|---|---|---|---|")
+        for s in drives:
+            add(f"| Shared drive or folder export | {s.get('label')} | {L.fmt(src_fig(s, 'files'))} | "
+                f"{L.fmt(src_fig(s, 'bytes'), unit='bytes')} |")
+        for folder, d in disks:
+            add(f"| Machine or drive | {folder} | {L.fmt(labelled(d, 'totals.files_scanned'))} | "
+                f"{L.fmt(labelled(d, 'totals.bytes_scanned', label_keys=('totals.bytes_scanned',)), unit='bytes')} |")
+        types = {}
+        for s in drives:
+            for fam, v in (s.get("by_family") or {}).items():
+                t = types.setdefault(fam, [0, 0])
+                t[0] += v.get("files") or 0
+                t[1] += v.get("bytes") or 0
+        for _, d in disks:
+            for key, v in (d.get("categories") or {}).items():
+                if isinstance(v, dict) and (v.get("files") or 0) > 0:
+                    t = types.setdefault(v.get("label") or key, [0, 0])
+                    t[0] += v.get("files") or 0
+                    t[1] += v.get("bytes") or 0
+        if types:
+            add("")
+            add("By type (drives and disks together; a file on both is counted twice):")
+            add("")
+            add("| Type | Files | Size |")
+            add("|---|---|---|")
+            for k, (n, b) in sorted(types.items(), key=lambda x: -x[1][1]):
+                add(f"| {k} | {L.fmt(Fig(n, 'verified'))} | {L.fmt(Fig(b, 'verified'), unit='bytes')} |")
+    else:
+        add("No drive export or disk scan measured (measure-data `files`, measure-disk).")
+    add("")
+
+    # ---- 4. code table
+    add("## 4. Code repos (block E)")
+    add("")
+    if rows:
+        add("| Repo | Type | Engine | VCS | Own LOC | Primary language | Blueprints | Blueprint nodes | Commits "
+            "| Contributors (people) | PRs | % merged | Source files | Test files | First / last commit | Pre-2025 share "
+            "| Assets own / excluded |")
+        add("|" + "---|" * 17)
+        for r in rows:
+            share = (Fig(r["pre_2025"].value / r["commits"].value, r["pre_2025"].label)
+                     if r["pre_2025"].value is not None and r["commits"].value else Fig(None, "unknown"))
+            add(f"| {r['label'].split('/')[-1]} | {r['type'] or 'unknown'} | {r['engine'] or 'unknown'} | "
+                f"{r['vcs'] or 'unknown'} | {L.fmt(r['own_loc'])} | {r['primary_language'] or 'unknown'} | "
+                f"{L.fmt(r['blueprints'])} | {L.fmt(r['blueprint_nodes'])} | {L.fmt(r['commits'])} | "
+                f"{L.fmt(r['contributors'])} | {L.fmt(r['prs'])} | {L.fmt(r['pct_merged'], pct=True)} | "
+                f"{L.fmt(r['source_files'])} | {L.fmt(r['test_files'])} | {r['first'] or 'unknown'} / "
+                f"{r['last'] or 'unknown'} | {L.fmt(share, pct=True)} | {L.fmt(r['assets_own'])} / "
+                f"{L.fmt(r['assets_excluded'])} |")
+        firsts = [r["first"] for r in rows if r["first"]]
+        lasts = [r["last"] for r in rows if r["last"]]
+        add(f"| **Total** | | | | **{L.fmt(own)}** | | **{L.fmt(bps)}** | **{L.fmt(bpn)}** | **{L.fmt(commits)}** | "
+            f"**{L.fmt(contrib)}** | **{L.fmt(combine([r['prs'] for r in rows]))}** | | "
+            f"**{L.fmt(combine([r['source_files'] for r in rows]))}** | **{L.fmt(combine([r['test_files'] for r in rows]))}** | "
+            f"{min(firsts) if firsts else 'unknown'} / {max(lasts) if lasts else 'unknown'} | "
+            f"{L.fmt(Fig(pre25.value / commits.value, pre25.label) if pre25.value is not None and commits.value else Fig(None, 'unknown'), pct=True)} | "
+            f"{L.fmt(combine([r['assets_own'] for r in rows]))} / {L.fmt(combine([r['assets_excluded'] for r in rows]))} |")
+        add("")
+        add(f"Contributors total: {contrib_how}. PRs: the total where known, otherwise the merged PRs seen in git "
+            "history. Repo labels are the folder names under `code/`.")
+    else:
+        add("No code result yet (measure-code, one folder per repo under `code/`).")
+    add("")
+
+    # ---- 5. telemetry, databases, backends
+    add("## 5. Telemetry, databases and backends")
+    add("")
+    dbs = [s for s in srcs if s.get("source") in DB_KINDS]
+    if dbs:
+        add("| Source | Kind | Tables | Rows | Size | First / last |")
+        add("|---|---|---|---|---|---|")
+        for s in dbs:
+            sp = s.get("span") or {}
+            size = src_fig(s, "bytes") if (s.get("counts") or {}).get("bytes") is not None else src_fig(s, "dump_bytes")
+            add(f"| {s.get('label')} | {s.get('source')} | {L.fmt(src_fig(s, 'tables'))} | {L.fmt(src_fig(s, 'rows'))} | "
+                f"{L.fmt(size, unit='bytes')} | {sp.get('first') or 'unknown'} / {sp.get('last') or 'unknown'} |")
+        add("")
+    else:
+        add("No database or warehouse export measured (measure-data `sql`, `bigquery`).")
+        add("")
+    if conns:
+        groups = {}
+        for n, c in (conns.get("connectors") or {}).items():
+            groups.setdefault(c.get("group") or "other", []).append((n, c.get("status") or "no status"))
+        add("Connectors check (`connectors.json`):")
+        add("")
+        add("| Group | Used or exists | Confirmed not used | Unknown or no status |")
+        add("|---|---|---|---|")
+        for g in sorted(groups):
+            used = [f"{n} ({st.replace('_', ' ')})" for n, st in groups[g]
+                    if st in ("inspected", "exists_inaccessible", "self_reported")]
+            no = sum(1 for _, st in groups[g] if st == "confirmed_not_used")
+            unk = [n for n, st in groups[g] if st not in ("inspected", "exists_inaccessible", "self_reported",
+                                                           "confirmed_not_used")]
+            add(f"| {g} | {', '.join(used) or '-'} | {no} | {', '.join(unk) or '-'} |")
+        add("")
+
+    # ---- 6. art, audio, engine content
+    add("## 6. Art, audio and engine content")
+    add("")
+    arts = sorted(m["art"], key=lambda x: x[0])
+    if arts:
+        add("| Label | Creative files | Native source files | Exports | Engine assets | Size | Wwise / FMOD projects "
+            "| Localisation files | Engine content (.uasset / .umap / .unity / .prefab / .tscn) |")
+        add("|---|---|---|---|---|---|---|---|---|")
+        for folder, d in arts:
+            sc = d.get("studio_content") or {}
+            am, loc, ec = sc.get("audio_middleware") or {}, sc.get("localisation") or {}, sc.get("engine_content") or {}
+            scl = sc.get("label") or _default_label(d)
+            add(f"| {folder} | {L.fmt(labelled(d, 'totals.creative_files'))} | {L.fmt(labelled(d, 'totals.native_files'))} | "
+                f"{L.fmt(labelled(d, 'totals.export_files'))} | {L.fmt(labelled(d, 'totals.engine_asset_files'))} | "
+                f"{L.fmt(labelled(d, 'totals.creative_bytes'), unit='bytes')} | "
+                f"{L.fmt(Fig(am.get('wwise_projects'), scl))} / {L.fmt(Fig(am.get('fmod_projects'), scl))} | "
+                f"{L.fmt(Fig(loc.get('files'), scl))} | "
+                + " / ".join(L.fmt(Fig(ec.get(k), scl)) for k in ("uasset", "umap", "unity", "prefab", "tscn")) + " |")
+        apps = {}
+        for _, d in arts:
+            for app, v in (d.get("by_application") or {}).items():
+                apps[app] = apps.get(app, 0) + (v.get("files") or 0 if isinstance(v, dict) else 0)
+        if apps:
+            add("")
+            add("Files by application: " + ", ".join(f"{k} {v:,}" for k, v in sorted(apps.items(), key=lambda x: -x[1]))
+                + ".")
+    else:
+        add("No art, audio or engine content measured (measure-art).")
+    if rows and bps.value is not None:
+        add("")
+        add(f"Unreal Blueprints (from the code results): {L.fmt(bps)} Blueprints, {L.fmt(bpn)} nodes.")
+    add("")
+
+    # ---- 7. work tracking, design docs, pipeline
+    add("## 7. Work tracking, design docs, QA and pipeline")
+    add("")
+    tick = [s for s in srcs if s.get("source") in TICKET_KINDS]
+    docs = [s for s in srcs if s.get("source") in DOC_KINDS]
+    lines = []
+    for s in tick:
+        c = s.get("counts") or {}
+        types = ", ".join(f"{k[5:]} {v:,}" for k, v in sorted(c.items()) if k.startswith("type_") and isinstance(v, int))
+        lines.append(f"- Tickets ({s.get('label')}): {L.fmt(src_fig(s, 'tickets'))}" + (f"; by type: {types}" if types else ""))
+    for s in docs:
+        lines.append(f"- Wiki or design pages ({s.get('label')}): {L.fmt(src_fig(s, 'pages'))}")
+    for folder, d in disks:
+        st = d.get("studio") or {}
+        slab = _lab((d.get("labels") or {}).get("studio")) or _default_label(d)
+        lines.append(f"- Pipeline traces on {folder}: build logs {L.fmt(Fig(_dig(st, 'build_ci.build_logs'), slab))}, "
+                     f"crash dumps {L.fmt(Fig(_dig(st, 'crash_dumps.dumps'), slab))}, profiling captures "
+                     f"{L.fmt(Fig(_dig(st, 'profiling.captures'), slab))}, QA and certification documents "
+                     f"{L.fmt(Fig(st.get('qa_cert_docs'), slab))}")
+    md.extend(lines or ["No ticket, wiki or disk result measured yet; see the category statuses in section 9."])
+    add("")
+
+    # ---- 8. staff by year
+    add("## 8. Staff by year (sheet plus git)")
+    add("")
+    git_by_year, git_how = {}, None
+    if mp:
+        git_by_year, git_how = mp[1], "people merged across repos"
+    elif rows:
+        for r in rows:
+            for y, v in r["by_year"].items():
+                if isinstance(v, int):
+                    git_by_year[y] = max(git_by_year.get(y, 0), v)
+        git_how = "per-repo maximum" if len(rows) > 1 else "one repo"
+    years = (staff or {}).get("years") or []
+    if years or git_by_year:
+        add("| Year | Unique people | Full-time US | Full-time non-US | Contractor US | Contractor non-US | Outsourced "
+            "| Average headcount | Label | Git authors (people) |")
+        add("|---|---|---|---|---|---|---|---|---|---|")
+        by = {str(y["year"]): y for y in years}
+        for y in sorted(set(by) | set(git_by_year)):
+            r = by.get(y)
+            cells = []
+            for k in ("unique_people", "full_time_us", "full_time_non_us", "contractor_us", "contractor_non_us",
+                      "outsourced_people", "average_headcount"):
+                v = (r or {}).get(k) or {}
+                cells.append(L.fmt(Fig(v.get("value"), v.get("label") or "unknown")) if r else "-")
+            g = git_by_year.get(y)
+            add(f"| {y} | " + " | ".join(cells) + f" | {(r or {}).get('label', '-')} | "
+                + (L.fmt(Fig(g, "estimated")) if g is not None else "-") + " |")
+        add("")
+        add("The staff sheet is authoritative for headcount; git authors corroborate it"
+            + (f" ({git_how})." if git_how else "."))
+        peak = ((staff or {}).get("totals") or {}).get("peak_unique_people")
+        if peak:
+            add(f"Peak unique people (sheet): {L.fmt(Fig(peak.get('value'), peak.get('label') or 'unknown'))} "
+                f"in {peak.get('year')}.")
+    else:
+        add("No staff sheet yet (`studio.py sheet`) and no code results.")
+    add("")
+
+    # ---- 9. categories, restrictions, labels
+    add("## 9. Category statuses, restrictions and labels")
+    add("")
+    crow = (cats or {}).get("categories") or {}
+    sheet_sys = (staff or {}).get("systems") or {}
+    add("| Category | Status | Tools | Restriction flags |")
+    add("|---|---|---|---|")
+    tally = {s: 0 for s in STATUSES}
+    for k, name, _ in CATEGORIES:
+        c = crow.get(k) or {}
+        st = c.get("status") or (sheet_sys.get(k) or {}).get("status")
+        if st in tally:
+            tally[st] += 1
+        tl = c.get("tools") or (sheet_sys.get(k) or {}).get("tools") or []
+        tl = ", ".join(tl) if isinstance(tl, list) else str(tl)
+        add(f"| {name} | {st or 'no status'} | {tl or '-'} | {', '.join(c.get('restriction_flags') or []) or '-'} |")
+    add("")
+    add("Statuses: " + ", ".join(f"{s.replace('_', ' ')} {n}" for s, n in tally.items()) + ".")
+    projs = (staff or {}).get("projects") or []
+    if projs:
+        own_ct = {o: sum(1 for p in projs if p.get("ownership") == o) for o in OWNERSHIP}
+        add(f"Projects (staff sheet): {len(projs)}; ownership own {own_ct['own']}, client-owned "
+            f"{own_ct['client_owned']}, unclear {own_ct['unclear']}.")
+    flags = {}
+    for _, d in m["code"] + m["art"] + m["disk"] + [(None, s) for s in srcs]:
+        for fl, v in (_dig(d, "restrictions.flags") or {}).items():
+            if isinstance(v, dict) and v.get("value") is True:
+                flags[fl] = flags.get(fl, 0) + 1
+    if flags:
+        add("Restriction flags raised by the measurements: " + ", ".join(f"{k.replace('_', ' ')} ({v} result"
+                                                                          f"{'s' if v != 1 else ''})"
+                                                                          for k, v in sorted(flags.items())) + ".")
+    if tools:
+        s = tools.get("summary") or {}
+        add(f"Tools tab: {s.get('rows', 0)} tools listed; used {s.get('used', 0)}, not used {s.get('not_used', 0)}, "
+            f"not sure {s.get('not_sure', 0)}, blank {s.get('blank', 0)}."
+            + (f" Still to ask about: {', '.join(tools.get('not_sure') or [])}." if tools.get("not_sure") else ""))
+    add("")
+    add("Labels on the numbers in this summary: " + ", ".join(f"{k.replace('_', ' ')} {v}" for k, v in L.count.items())
+        + ".")
+    add("")
+
+    text = "\n".join(md) + "\n"
+    dest = out / "studio-summary.md"
+    dest.write_text(text, encoding="utf-8")
+    problems = [w for w, bad in (("an email address", EMAIL_RE.search(text)), ("an absolute path", ABS_PATH_RE.search(text)),
+                                 ("a secret", find_secret(text))) if bad]
+    print(f"wrote {dest}: {len(rows)} repos, {len(srcs)} data sources, {len(m['art'])} art, {len(m['disk'])} disk")
+    for p in problems:
+        print(f"warning: studio-summary.md contains {p}; fix the input it came from before `bundle`")
+    print("next: python3 <skill-dir>/scripts/studio.py bundle " + str(a.out))
+
+
 # ---------------------------------------------------------------- bundle
 
 SAFE_CSV = set(CSV_NAMES.values())
@@ -1063,8 +1639,8 @@ def bundle_candidates(out):
         if p.suffix not in TEXT_EXT:
             skipped.append((rel, "not a manifest or report"))
             continue
-        if p.suffix == ".csv" and p.name not in SAFE_CSV and p.name != "pricing_worksheet.csv":
-            skipped.append((rel, "CSV that is not the staff sheet or a worksheet"))
+        if p.suffix == ".csv" and p.name not in SAFE_CSV:
+            skipped.append((rel, "CSV that is not the staff sheet"))
             continue
         if p.suffix == ".txt" and p.name != "dream.txt":
             skipped.append((rel, "text file"))
@@ -1132,6 +1708,9 @@ def main(argv=None):
     p = sub.add_parser("check", help="statuses, labels and zeros that should be unknown")
     p.add_argument("out")
     p.set_defaults(fn=cmd_check)
+    p = sub.add_parser("summary", help="write studio-summary.md from the measure.json files, staff.json and categories")
+    p.add_argument("out")
+    p.set_defaults(fn=cmd_summary)
     p = sub.add_parser("bundle", help="zip the outputs that are safe to send")
     p.add_argument("out")
     p.add_argument("--date", help="date in the zip name (default today)")
