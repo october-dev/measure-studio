@@ -2,38 +2,97 @@
   "schema": "october.measure/v1",
   "kind": "code",
   "repo_label": "repo-a",
+  "project": "Prototype E",
+  "type": "prototype",
+  "engine": "Unreal 5.3",
+  "vcs": "Git (GitHub)",
   "own_loc": {
-    "value": 182400,
+    "value": 41200,
     "label": "verified",
-    "scope": "default branch, own code only"
+    "scope": "default branch, own code only (section 8 exclusions)"
+  },
+  "primary_language": "C++",
+  "blueprints": {
+    "value": 312,
+    "label": "verified",
+    "method": "scripts/count_blueprints.py",
+    "scope": "own Content folders only; plugins and bought or template folders excluded"
+  },
+  "blueprint_nodes": {
+    "value": 18940,
+    "label": "verified",
+    "method": "scripts/count_blueprints.py",
+    "scope": "own Content folders only, includes 9 level blueprints (1,210 nodes)"
   },
   "commits": {
-    "value": 9310,
-    "label": "verified"
+    "value": 2140,
+    "label": "verified",
+    "scope": "all branches"
   },
   "contributors": {
-    "value": 21,
+    "value": 6,
     "label": "verified",
-    "scope": "people, identities merged"
+    "scope": "people, identities merged, bots excluded"
+  },
+  "prs": {
+    "value": 318,
+    "label": "verified"
+  },
+  "pct_merged": {
+    "value": 91.5,
+    "label": "verified",
+    "unit": "% of PRs"
+  },
+  "source_files": {
+    "value": 412,
+    "label": "verified"
+  },
+  "test_files": {
+    "value": 37,
+    "label": "verified"
+  },
+  "first_commit": "2023-04",
+  "last_commit": "2024-02",
+  "assets_own": {
+    "value": 4,
+    "label": "verified",
+    "unit": "top-level Content folders",
+    "notes": "settled with the studio"
+  },
+  "assets_excluded": {
+    "value": 2,
+    "label": "verified",
+    "unit": "top-level Content folders",
+    "notes": "StarterContent and one bought marketplace pack"
   },
   "pre_2025_commits": {
-    "value": 8120,
+    "value": 2140,
     "label": "verified"
   },
   "pre_chatgpt_commits": {
-    "value": 6045,
-    "label": "verified"
+    "value": 0,
+    "label": "verified",
+    "notes": "project started 2023-04"
   },
-  "blueprints": {
-    "value": null,
-    "label": "unknown",
-    "notes": "TODO: repo-code-metadata"
+  "blueprint_counter": {
+    "lfs_pointers": {
+      "value": 0,
+      "label": "verified"
+    },
+    "cooked": {
+      "value": 0,
+      "label": "verified"
+    },
+    "unreadable": {
+      "value": 0,
+      "label": "verified"
+    }
   },
-  "blueprint_nodes": {
-    "value": null,
-    "label": "unknown",
-    "notes": "TODO: repo-code-metadata"
-  },
-  "first_commit": "2014-07",
-  "last_commit": "2026-10"
+  "excluded": [
+    "Engine source (not in repo)",
+    "Plugins/ (third-party, CreatedBy not the studio)",
+    "*.Build.cs and *.Target.cs",
+    "Content/StarterContent",
+    "one bought marketplace pack"
+  ]
 }

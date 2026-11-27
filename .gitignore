@@ -6,3 +6,8 @@ measure-out/
 studio-out/
 studio-bundle-*.zip
 ~$*.xlsx
+secrets.local.env
+*.local.env
+.env
+.env.*
+!*.env.example

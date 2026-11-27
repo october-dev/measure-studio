@@ -7,8 +7,10 @@ Part of the October measurement skills: [measure-disk](https://github.com/octobe
 ## What is in it
 
 - [`SKILL.md`](SKILL.md): the studio data assessment skill (`assess-studio-data`), written by a data broker and used verbatim with the author's permission, followed by an **"October orchestration (added)"** section that wires it to the sibling skills, the staff sheet, the connectors check, the category status table and the combined report format.
-- [`templates/staff-by-year.xlsx`](templates/staff-by-year.xlsx): the sheet the studio fills in (instructions, staff by year 2010-2026, studio facts, projects, systems). The same sheets are in [`templates/`](templates/) as CSV files for people without Excel.
+- [`templates/staff-by-year.xlsx`](templates/staff-by-year.xlsx): the sheet the studio fills in (instructions, staff by year 2010-2026, studio facts, projects, systems, and a **Tools** tab: every tool in measure-data's master list plus the connectors check, with "We used it?", years, where the data is and how it can be reached). The same sheets are in [`templates/`](templates/) as CSV files for people without Excel.
+- [`templates/secrets.local.env.example`](templates/secrets.local.env.example): commented `KEY=` lines for the common connectors, with the read-only scope to ask for. The studio copies it to `secrets.local.env` on the machine running the assessment; keys never go in the sheet or the chat, and the file is never sent.
 - [`scripts/studio.py`](scripts/studio.py): a small helper (standard library only) with four commands: `init`, `sheet`, `check`, `bundle`.
+- [`scripts/count_blueprints.py`](scripts/count_blueprints.py): the Unreal Blueprint counter from the appendix of SKILL.md, copied verbatim with the author's permission.
 
 ## Install
 
@@ -46,7 +48,7 @@ The agent follows SKILL.md. The helper commands it uses:
 ```bash
 S=$SKILL/scripts/studio.py
 python3 $S init   ./studio-out                              # workstream files, runbook, categories.json, connectors.json
-python3 $S sheet  ~/Downloads/staff-by-year.xlsx --out ./studio-out   # filled staff sheet -> staff.json (validated)
+python3 $S sheet  ~/Downloads/staff-by-year.xlsx --out ./studio-out   # filled staff sheet -> staff.json + tools.json (validated; refuses secrets)
 python3 $S check  ./studio-out                              # every category and connector has a status, every number a label
 python3 $S bundle ./studio-out                              # studio-bundle-<date>.zip with only what is safe to send
 ```
@@ -70,7 +72,13 @@ Every number carries `verified`, `estimated` (with a method), `self_reported`, `
 
 ### Code metrics
 
-Own lines of code after settling every flag, Unreal Blueprints and Blueprint nodes, and own vs bought Content folders will come from the `repo-code-metadata` skill (coming). Until then measure-code provides lines of code, commits and contributors, and Blueprint and node figures are written as unknown.
+Code is counted as section 8 of SKILL.md says: own code only, with engine source, third-party plugins, bought or template content, vendored and generated code excluded, and contributors counted as people. measure-code is the helper that does this per repo and writes the block-E code table (Project, Type, Engine, VCS, Own LOC, Primary language, Blueprints, Blueprint nodes, Commits, Contributors, PRs, % merged, Source files, Test files, First / last commit, Assets own / excluded). For Unreal projects the Blueprint counter runs too:
+
+```bash
+python3 $SKILL/scripts/count_blueprints.py "<unreal project folder>"   # Blueprints and nodes per Content folder and plugin, then TOTAL
+```
+
+It is read-only, needs Python 3.8+ and nothing else, and flags LFS pointers and cooked assets, which mean the counts are incomplete.
 
 ## What to send back
 
@@ -84,6 +92,7 @@ Two files:
 - Read-only. No network calls from `studio.py`; the sibling skills follow their own privacy rules (counts only, people hashed).
 - No names: the staff sheet asks for counts, and `sheet` refuses emails and warns about anything that looks like a person's name.
 - Projects get neutral labels ("Game A"); repos get neutral labels ("repo-a").
+- No secrets: API keys live only in `secrets.local.env` on the studio's machine (gitignored). `sheet` refuses a sheet with anything that looks like a key, token or password and writes nothing; `bundle` never includes `secrets.local.env` or any `.env` file and refuses to zip a file that looks like it holds a secret. Paths from the Tools tab stay in `.state/`, which is never bundled.
 
 ## Test
 
@@ -91,9 +100,9 @@ Two files:
 bash tests/selftest.sh                     # PY=/usr/bin/python3 bash tests/selftest.sh for another interpreter
 ```
 
-It checks SKILL.md's frontmatter and orchestration section, `init`, `sheet` on the synthetic filled sheet (xlsx and CSV must parse identically) and on the blank template, that broken sheets are refused (an email, splits above unique people, 0 under Unknown, numbers without a label, an estimate without a method), that `check` passes on a complete workspace and reports every kind of gap on a broken one, and that `bundle` includes the right files, leaves out `.state/` and raw data, and refuses leaks.
+It checks SKILL.md's frontmatter and orchestration section, that the Blueprint counter matches the SKILL.md appendix and runs (a TOTAL line on an empty folder, an LFS-pointer `.uasset` reported as `lfs pointer`), `init`, `sheet` on the synthetic filled sheet (xlsx and CSV must parse identically) and on the blank template, the Tools tab (tools.json, "Not sure" list, local paths kept out of it), that broken sheets are refused (an email, splits above unique people, 0 under Unknown, numbers without a label, an estimate without a method, a key or token in any cell), that `check` passes on a complete workspace and reports every kind of gap on a broken one, and that `bundle` includes the right files, leaves out `.state/`, raw data and `secrets.local.env`, and refuses leaks and secrets.
 
-To rebuild the templates after changing the columns (maintainers only, needs openpyxl): `python3 scripts/build_templates.py`.
+To rebuild the templates after changing the columns (maintainers only, needs openpyxl and a clone of [measure-data](https://github.com/october-dev/measure-data) next to this repository for the Tools tab, or `--tools-json <path to measure-data/docs/tools.json>`): `python3 scripts/build_templates.py`.
 
 See [`examples/`](examples/) for a fully synthetic studio.
 

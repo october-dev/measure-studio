@@ -1,13 +1,13 @@
 ---
 name: assess-studio-data
-description: Use when a games studio (developer, co-development or work-for-hire studio, porting or outsourcing house, publisher, live-ops team) wants to know what data it holds that an AI lab or data buyer such as Mercor could license - "how much data do we have", "fill in a buyer's data intake form", "size our Perforce / Jira / Confluence", "what can we sell from our games", "data manifest for our studio". Covers source control, tracking, design docs, builds, crashes, telemetry, profiling, QA, art and audio pipelines, client work, staff history by year. Produces a studio data manifest, not a valuation or legal opinion.
+description: Use when a games studio (developer, co-development or work-for-hire studio, porting or outsourcing house, publisher, live-ops team) wants to know what data it holds that an AI lab or data buyer such as Mercor could license - "how much data do we have", "fill in a buyer's data intake form", "size our Perforce / Jira / Confluence", "what can we sell from our games", "data manifest for our studio". Covers source control, tracking, design docs, builds, crashes, telemetry, profiling, QA, art and audio pipelines, client work, staff history by year. Also counts code per repo (own lines of code, Unreal Blueprints and nodes, commits, contributors, Git and Perforce) - "lines of code per repo", "how many Blueprints", "code inventory", "repo metadata". Produces a studio data manifest with a code table, not a valuation or legal opinion.
 ---
 
 # Studio Data Assessment (games)
 
 Buyers price a studio on four things:
 1. **Systems and volumes**: which platforms the data sits in and how much each holds.
-2. **Code**: own lines of code, commits and contributors per repo; for Unreal, also Blueprints and Blueprint nodes (a Blueprint-only game has 0 lines of code but can hold thousands of nodes). Use the `repo-code-metadata` skill for this part.
+2. **Code**: own lines of code, commits and contributors per repo; for Unreal, also Blueprints and Blueprint nodes (a Blueprint-only game has 0 lines of code but can hold thousands of nodes). Section 8 covers this part.
 3. **Complete pieces of work**: how many finished jobs can be traced end to end (bug ticket → fixing changelist, design page → implementation, perf capture → fix). This matters more for a studio than raw volume.
 4. **Staff history**: how many people worked there each year, and for how long.
 
@@ -91,7 +91,7 @@ Report each unit separately; never add tickets to files. Prefer admin reports an
 |---|---|---|
 | Perforce | depots/streams, submitted changelists, shelved, users, date range, depot size | `p4 depots`, `p4 streams`, `p4 changes -s submitted //depot/...` (count), `p4 users`, `p4 sizes -s //depot/...` |
 | Git hosts | repos, commits, PRs, issues, contributors | `git rev-list --all --count`, `gh repo list`, `gh pr list --state all` |
-| Code | own LOC, Blueprints and Blueprint nodes per repo | **`repo-code-metadata` skill** |
+| Code | own LOC, Blueprints and Blueprint nodes per repo | **Section 8** |
 | Jira and similar | projects, issues by type (bug/task/story), resolved vs open, comments, date range | JQL counts: `project = X AND issuetype = Bug` |
 | Confluence / wikis | spaces, pages, page versions, attachments | space admin or REST `content` counts |
 | Builds | jobs, total builds, retained logs, date range | CI admin / build history |
@@ -136,7 +136,7 @@ Per year, report **unique people** and **annual average** (person-days / 365), s
 | System | Data types | Volume (count + unit) | Size (GB) | Date range | Pre-Nov-2022 share | Version history | Restrictions (section 3) | Label |
 |---|---|---|---|---|---|---|---|---|
 
-**E. Code**: the summary table from the finished `repo-code-metadata` report, not the script's first pass (own LOC, Blueprints and nodes, language/engine, commits, people, first/last commit, assets own/excluded).
+**E. Code**: the summary table from the finished code count (section 8), not the script's first pass (own LOC, Blueprints and nodes, language/engine, commits, people, first/last commit, assets own/excluded).
 
 **F. Traceable work**: for each workflow, how many finished cases exist where the output and its inputs can be linked. Count from the systems where you can, and state the method:
 
@@ -169,7 +169,7 @@ One number per workflow, no ranges; mark it estimated if it is.
 | ERP / finance | users, transactions |
 | HR system | historical employee records |
 | Databases & telemetry | databases, records, queries or events |
-| Codebase | per repo: platform, name, engine, contributors (people), own LOC, Blueprints and Blueprint nodes (from `repo-code-metadata`) |
+| Codebase | per repo: platform, name, engine, contributors (people), own LOC, Blueprints and Blueprint nodes (section 8) |
 | Studio extras | Perforce size and changelists, builds, crash reports, profiling captures, art/audio source counts, traceable-work counts (block F) |
 | Notes | caveats, migrations, restrictions (section 3), which figures are estimates |
 
@@ -182,7 +182,7 @@ Spawn real agents (two or more at once) if the runtime allows; otherwise run the
 | Workstream | File | Owns |
 |---|---|---|
 | Workforce (top priority) | `research/01-workforce.md` | Staff by year, operating history, identity merging |
-| Source control & code | `research/02-code.md` | Perforce/Git/Plastic servers incl. old ones; runs `repo-code-metadata` |
+| Source control & code | `research/02-code.md` | Perforce/Git/Plastic servers incl. old ones; counts code per section 8 |
 | Tracking, design & production | `research/03-production.md` | Jira, Confluence, schedules, milestones, client deliveries, traceable-work counts |
 | Builds, crashes, telemetry, QA | `research/04-pipeline.md` | CI, crash reports, profiling, telemetry, QA and cert |
 | Art, audio & content | `research/05-content.md` | Source art, engine content, audio, narrative, localisation |
@@ -190,16 +190,175 @@ Spawn real agents (two or more at once) if the runtime allows; otherwise run the
 
 Each file: title, owner, status, last updated (with timezone), scope, append-only log, findings with labels and methods, inaccessible sources, handoffs. The lead keeps `assessment-runbook.md` with a newest-first version table and resumes from it on later runs. Final report: `studio-data-assessment.md` with the manifest from section 6, counting definitions, and the smallest set of next inputs that would improve the numbers.
 
+## 8. Counting code (own code only)
+
+One row per project with the fields buyers price on. Read-only: never build, run tests, install, push or upload. Use ordinary commands (`git`, `p4`, file listings) and your own judgement; the only helper is the Blueprint counter in the appendix, and only for Unreal projects.
+
+**What buyers ask for, per repo:** name, primary language and/or engine, own lines of code (Unreal: also Blueprints and Blueprint nodes), commits, contributors (people), first and last commit, assets included or excluded. Useful extras: PRs and % merged, source and test file counts, Perforce shelves.
+
+**Steps**
+1. **List every code location first:** Git hosts (orgs and personal accounts holding company work), Perforce servers current and old, Plastic/SVN, local-only repos on staff machines and network drives. Ask "is there an old server?"; old servers often hold most of the history.
+2. **Count from a clean copy:** a fresh clone with full history, or the live working copy. Never a backup folder, a zip or a packaged build. Unreal/Unity repos need the real asset files: pull LFS content for `Content/` (`git lfs pull --include "Content/**"`).
+3. **History:** Git: `git rev-list --all --count`, `git log --all --format='%an|%ae|%aI'` for people and first/last dates. Perforce: `p4 changes -s submitted //depot/path/...`, `p4 users`. PRs: `gh pr list --state all --json state,author`. Count Perforce streams' code once (latest working stream) but add all streams' history.
+4. **Lines of code:** non-blank lines in code files (comments included), by language, after the exclusions below. Skip `Intermediate/`, `Binaries/`, `Saved/`, `DerivedDataCache/`, `Library/`, `node_modules/`, build output. Count a file whose content appears twice (branches, copies) once.
+5. **Unreal Blueprints:** a Blueprint game shows 0 lines of code but can hold thousands of nodes. Never report a bare 0. Write the appendix script to a temp file and run `python count_blueprints.py "<project folder>"` (Python 3.8+, nothing to install, UE 4.x to 5.8). It reports Blueprints, Blueprint nodes (the stand-in for lines of code), Level Blueprint nodes and other graphs (Behavior Trees, Sound Cues, Niagara, Materials) per top-level `Content/` folder and per plugin, and flags LFS pointers and cooked (packaged) assets, which mean the counts are incomplete.
+6. **People:** merge one person's accounts (same email, same handle, `JaneD` / `JaneD_studio`, work and personal email). Report people, not accounts; list bots separately; say how you merged.
+7. **Settle with the studio:** mark each top-level `Content/` folder own, template or bought; confirm any Java/Kotlin/C#/scripts inside an Unreal project are the studio's own (often Android/iOS template or SDK glue); a few commits over a few days means a fresh upload, so find the real history or say it is missing.
+
+**Excluded (the studio can't license it):** engine source (`Engine/`, engine forks); third-party plugins, code and their Blueprints (Unreal `.uplugin` `CreatedBy` not the studio; Unity Asset Store packages); bought or template content (Fab/Marketplace packs, Megascans, `StarterContent`, `ThirdPerson`/`FirstPerson`/`Mannequins`/`LevelPrototyping`); Epic template code and UE build rules (`*.Build.cs`, `*.Target.cs`); vendored libraries (`ThirdParty/`, `External/`, `vendor/`); generated code (`*.generated.h`, `*.gen.cpp`, `*.Designer.cs`, minified files); unchanged framework boilerplate; files whose copyright header names another company (exclude, list with LOC so the studio can confirm). Kept: headers naming the studio or a former name, UE's default "Fill out your copyright notice", files with no header outside third-party folders.
+
+**Code table (block E):** Project | Type | Engine | VCS | Own LOC | Primary language | Blueprints | Blueprint nodes | Commits | Contributors (people) | PRs | % merged | Source files | Test files | First / last commit | Assets own / excluded. Add a Total row and a short "what was excluded and why" list.
+
+**Common mistakes:** 0 LOC for a Blueprint game with no Blueprint figures; counting Blueprints by the `BP_` prefix; counting `Plugins/` or a marketplace pack as the studio's work; counting an LFS-skipped clone or a packaged build (0 Blueprints); adding every Perforce stream's LOC; reporting accounts as contributors; sending code instead of counts.
+
 ## Before finishing
 
 - Unknowns are not zeros; estimates are not shown as counts; a partial export is not a studio total.
 - Every category in section 2 has a status, and every project has an ownership flag.
 - Client-owned, platform-NDA, middleware and personal data are flagged, not silently counted or dropped.
-- Code figures are own code only (`repo-code-metadata`), with Perforce streams counted once, every script flag settled, and bought or template Content folders excluded.
+- Code figures are own code only (section 8), with Perforce streams counted once, every script flag settled, and bought or template Content folders excluded.
 - Blueprint-heavy projects show Blueprints and nodes, never a bare 0 lines of code.
 - Contributors are people, not accounts (the same email under two names is one person).
 - Traceable-work counts state their method.
 - The manifest contains no names, raw content or credentials.
+
+## Appendix: Blueprint counter (Unreal projects only)
+
+Save as `count_blueprints.py` in a temp folder and run it on each Unreal project folder. Read-only.
+
+```python
+#!/usr/bin/env python3
+"""Count Unreal Blueprints and Blueprint nodes in one project folder, read-only.
+Python 3.8+, no packages, no Unreal install. Usage: python count_blueprints.py <project folder>
+Prints one line per top-level Content folder and per plugin, then totals."""
+import collections, hashlib, os, struct, sys
+
+TAG = 0x9E2A83C1
+COOKED = 0x80000000  # PKG_FilterEditorOnly: set on packaged-build assets
+BP_CLASSES = {"Blueprint", "WidgetBlueprint", "AnimBlueprint", "EditorUtilityBlueprint",
+              "EditorUtilityWidgetBlueprint", "ControlRigBlueprint", "GameplayAbilityBlueprint",
+              "LevelScriptBlueprint"}
+OTHER = (("BehaviorTreeGraphNode", "Behavior Tree"), ("BehaviorTreeDecoratorGraphNode", "Behavior Tree"),
+         ("SoundCueGraphNode", "Sound Cue"), ("Niagara", "Niagara"),
+         ("EnvironmentQueryGraphNode", "EQS"), ("MaterialGraphNode", "Material"))
+SKIP = {".git", ".svn", ".p4", "Intermediate", "Binaries", "Saved", "DerivedDataCache", "node_modules"}
+MAX = 256 * 1024 * 1024
+
+
+class R:
+    def __init__(self, d): self.d, self.o = d, 0
+    def i32(self):
+        v = struct.unpack_from("<i", self.d, self.o)[0]; self.o += 4; return v
+    def fstr(self):
+        n = self.i32()
+        if n < 0:
+            s = self.d[self.o:self.o - 2 * n].decode("utf-16-le", "replace"); self.o += -2 * n
+        else:
+            s = self.d[self.o:self.o + n].decode("latin-1"); self.o += n
+        return s.rstrip("\x00")
+
+
+def names(data, size, hash_first):
+    r = R(data)
+    if r.i32() & 0xFFFFFFFF != TAG: return None
+    legacy = r.i32()
+    if legacy != -4: r.i32()
+    ue4 = r.i32()
+    if legacy <= -8: r.i32()
+    r.i32()
+    if hash_first: r.o += 24  # UE 5.6+
+    if legacy <= -2:
+        n = r.i32()
+        if not 0 <= n < 10000: raise ValueError
+        if legacy < -5: r.o += n * 20
+        elif legacy < -2:
+            for _ in range(n): r.o += 20; r.fstr()
+        else: r.o += n * 8
+    if not hash_first: r.i32()
+    r.fstr()
+    flags = struct.unpack_from("<I", data, r.o)[0]; r.o += 4
+    count, offset = r.i32(), r.i32()
+    if not (0 < count < 2_000_000 and 0 < offset < size): raise ValueError
+    r.o, out = offset, []
+    for _ in range(count):
+        out.append(r.fstr())
+        if ue4 >= 504: r.o += 4
+    return flags, out
+
+
+def read(path):
+    try:
+        size = os.path.getsize(path)
+        with open(path, "rb") as fh:
+            data = fh.read(64 * 1024)
+            if data.startswith(b"version https://git-lfs"): return ("lfs pointer", 0, None)
+            info = None
+            for step in (1024 * 1024, None, "stop"):
+                for hf in (False, True):
+                    try:
+                        info = names(data, size, hf)
+                        if info and all(n and n.isprintable() for n in info[1][:20]): break
+                        info = None
+                    except (struct.error, ValueError, UnicodeDecodeError):
+                        info = None
+                if info or len(data) >= size or step == "stop" or (step is None and size > MAX): break
+                fh.seek(0); data = fh.read(step) if step else fh.read()
+            if not info: return ("unreadable", 0, None)
+            flags, nm = info
+            if flags & COOKED: return ("cooked", 0, None)
+            ns = set(nm)
+            is_bp = bool(ns & BP_CLASSES) or any(n.startswith(("K2Node_", "AnimGraphNode_")) for n in nm)
+            other = next((lab for p, lab in OTHER if any(n.startswith(p) for n in nm)), None)
+            if "NodeGuid" not in ns or "StructProperty" not in ns or not (is_bp or other):
+                return ("asset", 0, None)
+            if len(data) < size:
+                if size > MAX: return ("unreadable", 0, None)
+                fh.seek(0); data = fh.read()
+            idx = {n: i for i, n in enumerate(nm)}
+            nodes = data.count(struct.pack("<iiii", idx["NodeGuid"], 0, idx["StructProperty"], 0))
+            if is_bp: return ("blueprint", nodes, hashlib.sha1(data).hexdigest())
+            return ("graph:" + other, nodes, None)
+    except OSError:
+        return ("unreadable", 0, None)
+
+
+def group(rel):
+    p = rel.replace("\\", "/").split("/")
+    if "Plugins" in p and p.index("Plugins") + 1 < len(p): return "Plugins/" + p[p.index("Plugins") + 1]
+    if "Content" in p and p.index("Content") + 2 < len(p): return "Content/" + p[p.index("Content") + 1]
+    return "Content (top level)"
+
+
+def main(root):
+    rows, seen = collections.defaultdict(collections.Counter), set()
+    for d, dirs, files in os.walk(root):
+        dirs[:] = [x for x in dirs if x not in SKIP]
+        for f in files:
+            ext = os.path.splitext(f)[1].lower()
+            if ext not in (".uasset", ".umap"): continue
+            path = os.path.join(d, f)
+            kind, nodes, sha = read(path)
+            c = rows[group(os.path.relpath(path, root))]
+            c["files"] += 1
+            if kind == "blueprint":
+                if sha in seen: c["duplicate blueprints"] += 1; continue
+                seen.add(sha)
+                key = "level blueprint" if ext == ".umap" else "blueprint"
+                c[key + "s"] += 1; c[key + " nodes"] += nodes
+            elif kind.startswith("graph:"):
+                c[kind[6:] + " graphs"] += 1; c[kind[6:] + " nodes"] += nodes
+            elif kind != "asset":
+                c[kind] += 1
+    total = collections.Counter()
+    for g in sorted(rows):
+        total.update(rows[g])
+        print(g + ": " + ", ".join(f"{k} {v:,}" for k, v in sorted(rows[g].items())))
+    print("TOTAL: " + ", ".join(f"{k} {v:,}" for k, v in sorted(total.items())))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else ".")
+```
 
 ---
 
@@ -207,7 +366,7 @@ Each file: title, owner, status, last updated (with timezone), scope, append-onl
 
 ## October orchestration (added)
 
-This section makes this skill the **one skill a studio runs**. It keeps every rule above and adds the tooling that measures each part. `<skill-dir>` means the folder holding this SKILL.md. The helper `<skill-dir>/scripts/studio.py` needs only Python 3.9+ and its standard library. Nothing here uploads data, calls a network service or changes a system: every step is read-only and writes counts only.
+This section makes this skill the **one skill a studio runs**. It keeps every rule above and adds the tooling that measures each part. `<skill-dir>` means the folder holding this SKILL.md. The helper `<skill-dir>/scripts/studio.py` needs only Python 3.9+ and its standard library; `<skill-dir>/scripts/count_blueprints.py` is the appendix's Blueprint counter, copied verbatim, and needs Python 3.8+. Nothing here uploads data, calls a network service or changes a system: every step is read-only and writes counts only.
 
 ### Sibling skills it calls
 
@@ -216,7 +375,7 @@ Install each one next to this skill (same skills folder for your agent: `~/.clau
 | Order | Skill | What it measures here | Install |
 |---|---|---|---|
 | 1 | [measure-disk](https://github.com/october-dev/measure-disk) | Every machine and drive: kinds of data, tools that left traces, build logs, crash dumps, profiling captures, Perforce/Plastic/SVN metadata | `git clone https://github.com/october-dev/measure-disk <skills>/measure-disk` |
-| 2 | [measure-code](https://github.com/october-dev/measure-code) | Each repo: own lines of code, commits, contributors (hashed, merged), per-year people, ticket keys in commits | `git clone https://github.com/october-dev/measure-code <skills>/measure-code` |
+| 2 | [measure-code](https://github.com/october-dev/measure-code) | Each repo, following section 8: own lines of code after the exclusions, commits, contributors (hashed, merged), PRs, source and test files, first/last commit, per-year people, ticket keys in commits; for Unreal projects it runs the Blueprint counter. Produces the block-E code table | `git clone https://github.com/october-dev/measure-code <skills>/measure-code` |
 | 3 | [measure-data](https://github.com/october-dev/measure-data) | Exports and connectors: chat, mail, tickets, wikis, databases, telemetry, Drive and the 226-tool list | `git clone https://github.com/october-dev/measure-data <skills>/measure-data` |
 | 4 | [measure-art](https://github.com/october-dev/measure-art) | Art and animation source, audio middleware projects, engine content, localisation tables | `git clone https://github.com/october-dev/measure-art <skills>/measure-art` |
 | 5 | [master-valuate](https://github.com/october-dev/master-valuate) | Combines every output into one report in the buyer's format (below) | `git clone https://github.com/october-dev/master-valuate <skills>/master-valuate` |
@@ -228,9 +387,9 @@ If a sibling is missing, say so, mark the categories it would have measured `unk
 Every sibling skill runs in **full mode** by default. Use a sibling's simple (sampled) mode only when the user explicitly asks for a quick look, for example "run in simple mode first".
 
 1. **Set up the workspace.** `python3 <skill-dir>/scripts/studio.py init <out>` creates the six workstream files of section 7 (`research/01-workforce.md` to `research/06-comms-business.md`), `assessment-runbook.md`, `categories.json` (one row per category, status empty) and `connectors.json` (the connectors check, status empty). Use one `<out>` folder per studio, outside the data.
-2. **Staff sheet.** Send the studio `<skill-dir>/templates/staff-by-year.xlsx` (or the CSVs beside it for people without Excel). When it comes back: `python3 <skill-dir>/scripts/studio.py sheet <filled.xlsx|staff-by-year.csv> --out <out>`. It writes `<out>/staff.json` with labels and refuses names, emails and inconsistent totals. Fix what it names with the studio; never edit a figure to get past a check.
+2. **Staff sheet.** Send the studio `<skill-dir>/templates/staff-by-year.xlsx` (or the CSVs beside it for people without Excel). When it comes back: `python3 <skill-dir>/scripts/studio.py sheet <filled.xlsx|staff-by-year.csv> --out <out>`. It writes `<out>/staff.json` with labels and refuses names, emails and inconsistent totals, and turns the sheet's **Tools tab** into `<out>/tools.json`. It refuses the whole sheet, writing nothing, if any cell looks like a key, token or password. Fix what it names with the studio; never edit a figure to get past a check. **Before step 3, read the Tools tab** (see "Tools tab and keys" below): it decides which tools the later steps cover and how each is reached.
 3. **measure-disk** on every machine and drive the studio uses (laptops, build machines, NAS, backup drives). Its "tools detected" list is the starting point for the categories and connectors below. Output: `<out>/disk/<machine-label>/`.
-4. **measure-code** on each repo, one output folder per repo: `<out>/code/<repo-label>/`. Perforce streams count once. Use neutral repo labels (`repo-a`, `repo-b`), never real names, in anything you send.
+4. **measure-code** on each repo, one output folder per repo: `<out>/code/<repo-label>/`. It follows section 8 (own code only, Perforce streams' code counted once, every flag settled with the studio) and, for Unreal projects, runs the Blueprint counter. Use neutral repo labels (`repo-a`, `repo-b`), never real names, in anything you send.
 5. **measure-data** on each export and connector: `<out>/data/`. Walk its tool list with the user.
 6. **measure-art** on art, audio and engine content folders: `<out>/art/<label>/`.
 7. **Connectors check** (below), then fill `categories.json` (status, tools, restriction flags) from steps 2 to 6.
@@ -294,7 +453,7 @@ Per source and per project, record any of: `client_owned`, `platform_nda`, `thir
 
 ### Connectors check
 
-Before writing any output, walk measure-data's 226-tool list with the user, then ask explicitly about each of these. Each gets a status (same five values as categories) in `connectors.json`:
+Before writing any output, walk measure-data's 226-tool list with the user (the Tools tab already holds it, with the studio's answers), then ask explicitly about each of these. Each gets a status (same five values as categories) in `connectors.json`:
 
 - **Telemetry:** Mixpanel, Amplitude, GA4 / BigQuery, GameAnalytics, Unity Analytics, PostHog.
 - **Backends:** Supabase, Firebase, PlayFab, Nakama, AWS, GCP, Cloudflare (R2, D1, Workers).
@@ -303,9 +462,22 @@ Before writing any output, walk measure-data's 226-tool list with the user, then
 
 Add any other connector the studio names. A connector the studio uses but cannot export yet is `exists_inaccessible`, not dropped.
 
+### Tools tab and keys
+
+The Tools tab of the staff sheet lists every tool in measure-data's master list plus the connectors below, grouped by category, with: Tool | Category | We used it? (Yes / No / Not sure) | Years used | Where the data is (an export file or folder on this machine, an admin console, an API) | Access method (export file ready / API key in local secrets file / OAuth login / admin login needed / not available) | Notes. `studio.py sheet` writes it to `<out>/tools.json`, with a status and label per tool, the list of tools marked "Not sure" and the used tools with no access method. Paths on the studio's machine stay in `<out>/.state/tools-local.json`, which is never bundled.
+
+Before measuring anything:
+
+1. **Read the Tools tab** (`tools.json`; the local paths from `.state/tools-local.json`). Every tool marked Yes is in scope: plan which sibling skill covers it (measure-data for exports and connectors, measure-disk for files on machines, measure-code for repos) and use the access method the studio gave. Tools marked No are `confirmed_not_used`. Carry each tool's status into `categories.json` and `connectors.json`.
+2. **Ask about every tool marked "Not sure"**, and every used tool with no access method, before you finish. Do not drop a tool because nobody answered: leave it `unknown`.
+3. **Keys come only from `secrets.local.env`.** The studio copies `<skill-dir>/templates/secrets.local.env.example` to `secrets.local.env` on the machine running the assessment, outside anything that is sent, and fills in only the tools it uses. Load keys from that file. Never ask the user to paste a key, password or token into the chat while the file is an option, never write one into any output, a sheet, a log or a research note, and never echo one back. If a key turns up in the sheet or a chat, stop, tell the user to remove it and rotate it.
+4. **Read-only calls only**: listing, counting and metadata endpoints with read-only keys or scopes. Never create, change or delete anything in a tool, and never bulk-export content.
+
+`studio.py bundle` never includes `secrets.local.env` (or any `.env` file) and refuses to write the zip if any file in it looks like it holds a key, token, password or private key; `--allow-leaks` does not override that.
+
 ### Staff by year
 
-The studio fills `templates/staff-by-year.xlsx` (sheets: Instructions, Staff by year, Studio facts, Projects, Systems). Per year it gives unique people, full-time US and non-US, contractor/part-time US and non-US, outsourced people where known, average headcount (person-days / 365) and a label. `studio.py sheet` turns it into `staff.json`. The sheet is authoritative for headcount; measure-code's per-year unique authors (hashed, merged across repos) corroborate it. master-valuate merges the two.
+The studio fills `templates/staff-by-year.xlsx` (sheets: Instructions, Staff by year, Studio facts, Projects, Systems, Tools). Per year it gives unique people, full-time US and non-US, contractor/part-time US and non-US, outsourced people where known, average headcount (person-days / 365) and a label. `studio.py sheet` turns it into `staff.json`. The sheet is authoritative for headcount; measure-code's per-year unique authors (hashed, merged across repos) corroborate it. master-valuate merges the two.
 
 ### Combined output
 
@@ -325,8 +497,10 @@ The combined report follows the buyer's format: **organised by repo and by syste
 
 ### Code metrics
 
-The code-specific figures above (own LOC after settling every flag, Blueprints and Blueprint nodes, own vs bought Content folders) come from the `repo-code-metadata` skill, which is **coming**. Until it is available, use measure-code for lines of code, commits and contributors, and write Blueprints, Blueprint nodes and the own-vs-bought Content split as `null` with label `unknown` and a note `TODO: repo-code-metadata`. Never write a Blueprint-heavy project as 0 lines of code without that note.
+Code is counted as section 8 says: own code only, from a clean copy, with the exclusions listed there, people rather than accounts, and every flag settled with the studio. measure-code is the helper that does this per repo and writes the block-E code table (Project | Type | Engine | VCS | Own LOC | Primary language | Blueprints | Blueprint nodes | Commits | Contributors (people) | PRs | % merged | Source files | Test files | First / last commit | Assets own / excluded), plus a Total row and the "what was excluded and why" list. If the installed measure-code predates section 8, `git pull` it; if it still lacks a field, fill that field by hand from section 8's commands and label it.
+
+For Unreal projects the Blueprint counter runs on each project folder: `python3 <skill-dir>/scripts/count_blueprints.py "<project folder>"` (the appendix script, copied verbatim; measure-code vendors the same counter). Its Blueprints and Blueprint nodes go into the code table as labelled numbers, per own `Content/` folder, with plugins and bought or template folders excluded. If it reports `lfs pointer`, `cooked` or `unreadable` files, the counts are incomplete: pull the real assets and re-run, or label the figures `estimated` with that method. For projects with no Unreal content, Blueprints and Blueprint nodes are `not_applicable`. Never write a Blueprint project as 0 lines of code without its Blueprint figures.
 
 ### What to send back
 
-Two files: `<out>/studio-bundle-<date>.zip` from step 10, and the filled staff sheet. Nothing else is needed. Never send raw exports, `.state/` folders, credentials or anything with names in it.
+Two files: `<out>/studio-bundle-<date>.zip` from step 10, and the filled staff sheet. Nothing else is needed. Never send raw exports, `.state/` folders, `secrets.local.env`, credentials or anything with names in it.

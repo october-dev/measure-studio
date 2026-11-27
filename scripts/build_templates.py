@@ -4,10 +4,14 @@
   python3 scripts/build_templates.py                 # blank template into templates/
   python3 scripts/build_templates.py --example DIR   # filled synthetic sheet (a made-up studio) into DIR
 
+The Tools tab lists every tool in measure-data's master list (docs/tools.json; default: a measure-data clone next
+to this repository, or --tools-json PATH) plus the connectors of the connectors check that the list lacks.
+
 Studios never need this script: they fill the xlsx or CSVs, and studio.py reads them with the standard library.
 """
 import argparse
 import csv
+import json
 import sys
 from pathlib import Path
 
@@ -20,6 +24,19 @@ from openpyxl.worksheet.datavalidation import DataValidation  # noqa: E402
 
 HEAD_FONT = Font(bold=True, color="FFFFFF")
 HEAD_FILL = PatternFill("solid", fgColor="2F4F6F")
+BANNER_FONT = Font(bold=True, size=13, color="FFFFFF")
+BANNER_FILL = PatternFill("solid", fgColor="B00020")
+DEFAULT_TOOLS_JSON = Path(__file__).resolve().parent.parent.parent / "measure-data" / "docs" / "tools.json"
+# Connectors of the connectors check (studio.CONNECTORS) that measure-data's list does not have under that name,
+# with the category each one goes under. GA4 / BigQuery is covered by the list's Google Analytics and BigQuery rows.
+EXTRA_TOOLS = [
+    ("GameAnalytics", "Analytics"), ("AdMob", "Analytics"), ("AppLovin", "Analytics"), ("Unity Ads", "Analytics"),
+    ("Firebase", "Infra & databases"), ("PlayFab", "Infra & databases"), ("Nakama", "Infra & databases"),
+    ("AWS", "Infra & databases"), ("GCP", "Infra & databases"), ("Cloudflare D1", "Infra & databases"),
+    ("Cloudflare Workers", "Infra & databases"),
+    ("Google Play Console", "Stores"), ("App Store Connect", "Stores"), ("Steam", "Stores"),
+]
+COVERED_ELSEWHERE = {"GA4 / BigQuery", "Meta Ads", "Google Ads", "Cloudflare R2"}
 N_PROJECT_ROWS = 40
 
 # A fully made-up studio for the example: "Lanternfish Interactive" does not exist.
@@ -84,14 +101,55 @@ EXAMPLE_SYSTEMS = {
 }
 
 
-def header(ws, names, widths):
+def tool_rows(tools_json):
+    """[(tool, category)] grouped by category in measure-data's order, Stores before Other, sorted within."""
+    d = json.loads(Path(tools_json).read_text(encoding="utf-8"))
+    rows = {t["tool"]: t["category"] for t in d["tools"]}
+    for name, cat in EXTRA_TOOLS:
+        rows.setdefault(name, cat)
+    have = {n.lower() for n in rows}
+    for group in S.CONNECTORS.values():
+        for c in group:
+            assert c.lower() in have or c in COVERED_ELSEWHERE, f"connector {c} missing from the Tools tab"
+    order = [c for c in d["categories"] if c != "Other"] + ["Stores", "Other"]
+    order += sorted({c for c in rows.values()} - set(order))
+    return sorted(rows.items(), key=lambda kv: (order.index(kv[1]), kv[0].lower())), len(d["tools"])
+
+
+# Synthetic answers for the example sheet (Tool -> used, years, where, access, notes). Paths are made up.
+EXAMPLE_TOOLS = {
+    "Slack": ("Yes", "2016-2026", "Exports/slack-export-2026.zip", "export file ready", "Workspace admin export"),
+    "Jira": ("Yes", "2015-2026", "Admin console (cloud site)", "API key in local secrets file", ""),
+    "Confluence": ("Yes", "2016-2026", "Admin console (cloud site)", "API key in local secrets file", "Page history kept"),
+    "GitHub": ("Yes", "2019-2026", "API (organisation)", "API key in local secrets file", "Read-only token"),
+    "Google Workspace": ("Yes", "2014-2026", "Admin console", "admin login needed", ""),
+    "Discord": ("Yes", "2018-2026", "", "OAuth login", "Internal server and community server"),
+    "GameAnalytics": ("Yes", "2021-2026", "API (export)", "API key in local secrets file", ""),
+    "Firebase": ("Yes", "2021-2026", "Admin console", "API key in local secrets file", "Service account file"),
+    "PlayFab": ("Yes", "2021-2026", "Admin console", "admin login needed", ""),
+    "Steam": ("Yes", "2016-2026", "Admin console (partner site)", "admin login needed", ""),
+    "Google Play Console": ("Yes", "2021-2026", "Admin console", "not available", "Owner account not reachable yet"),
+    "App Store Connect": ("Yes", "2021-2026", "Admin console", "not available", "Owner account not reachable yet"),
+    "AdMob": ("Yes", "2021-2026", "Admin console", "OAuth login", ""),
+    "Sentry": ("Yes", "2019-2026", "API", "API key in local secrets file", ""),
+    "Xero": ("Yes", "2016-2026", "Admin console", "admin login needed", "Staff personal data: counts only"),
+    "Trello": ("Not sure", "2015-2017", "", "", "Used early on; board owner unclear"),
+    "Unity Ads": ("Not sure", "", "", "", ""),
+    "Mixpanel": ("No", "", "", "", ""),
+    "Amplitude": ("No", "", "", "", ""),
+    "Supabase": ("No", "", "", "", ""),
+    "Notion": ("No", "", "", "", ""),
+}
+
+
+def header(ws, names, widths, row=1):
     ws.append(names)
     for i, w in enumerate(widths, 1):
-        c = ws.cell(row=1, column=i)
+        c = ws.cell(row=row, column=i)
         c.font, c.fill = HEAD_FONT, HEAD_FILL
         c.alignment = Alignment(wrap_text=True, vertical="top")
         ws.column_dimensions[c.column_letter].width = w
-    ws.freeze_panes = "A2"
+    ws.freeze_panes = f"A{row + 1}"
 
 
 def dropdown(ws, values, rng):
@@ -101,7 +159,7 @@ def dropdown(ws, values, rng):
     dv.add(rng)
 
 
-def build(example=False):
+def build(tool_list, example=False):
     wb = Workbook()
     ws = wb.active
     ws.title = S.SHEET_NAMES["instructions"]
@@ -146,6 +204,21 @@ def build(example=False):
         tools, status, years_used, notes = v if v else (None, None, None, None)
         ws.append([key, name, examples, tools, status, years_used, notes])
     dropdown(ws, S.SHEET_STATUSES, f"E2:E{ws.max_row}")
+
+    ws = wb.create_sheet(S.SHEET_NAMES["tools"])
+    ws.append([S.TOOLS_BANNER])
+    ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(S.TOOL_COLUMNS))
+    b = ws.cell(row=1, column=1)
+    b.font, b.fill = BANNER_FONT, BANNER_FILL
+    b.alignment = Alignment(wrap_text=True, vertical="center")
+    ws.row_dimensions[1].height = 36
+    header(ws, [h for _, h in S.TOOL_COLUMNS], [30, 20, 14, 14, 52, 30, 50], row=2)
+    for name, cat in tool_list:
+        v = EXAMPLE_TOOLS.get(name) if example else None
+        ws.append([name, cat] + ([x or None for x in v] if v else [None] * 5))
+    n = ws.max_row + 60  # room for tools the studio adds at the bottom
+    dropdown(ws, S.TOOL_USED, f"C3:C{n}")
+    dropdown(ws, S.TOOL_ACCESS, f"F3:F{n}")
     return wb
 
 
@@ -162,14 +235,20 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--example", metavar="DIR", help="write a filled synthetic sheet into DIR")
     ap.add_argument("--out", default=str(Path(__file__).resolve().parent.parent / "templates"))
+    ap.add_argument("--tools-json", default=str(DEFAULT_TOOLS_JSON),
+                    help="measure-data's docs/tools.json (default: a measure-data clone next to this repository)")
     a = ap.parse_args()
+    if not Path(a.tools_json).is_file():
+        sys.exit(f"tools list not found: {a.tools_json} (clone measure-data next to this repository or pass --tools-json)")
+    tools, n_master = tool_rows(a.tools_json)
     folder = Path(a.example or a.out)
     folder.mkdir(parents=True, exist_ok=True)
-    wb = build(example=bool(a.example))
+    wb = build(tools, example=bool(a.example))
     name = "staff-by-year-filled.xlsx" if a.example else "staff-by-year.xlsx"
     wb.save(folder / name)
     write_csvs(wb, folder)
-    print(f"wrote {folder / name} and {len(S.SHEET_NAMES)} CSVs")
+    print(f"wrote {folder / name} and {len(S.SHEET_NAMES)} CSVs; Tools tab: {len(tools)} tools "
+          f"({n_master} from measure-data, {len(tools) - n_master} connectors added)")
 
 
 if __name__ == "__main__":

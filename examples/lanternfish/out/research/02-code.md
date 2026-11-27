@@ -3,7 +3,7 @@
 - **Owner:** (agent or person)
 - **Status:** not started
 - **Last updated:** 2026-11-27 13:33 PST (UTC-0800)
-- **Scope:** Perforce, Git, Plastic and SVN servers including old ones. measure-code per repo; repo-code-metadata when available.
+- **Scope:** Perforce, Git, Plastic and SVN servers including old ones. Code counted per SKILL.md section 8 with measure-code (block-E code table); Blueprint counter on Unreal projects.
 
 ## Log (append-only, newest last)
 

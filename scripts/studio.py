@@ -3,7 +3,7 @@
 
 Subcommands:
   init <out>                     create the workstream files, runbook, categories.json and connectors.json
-  sheet <xlsx|csv> --out <out>   parse the filled staff sheet into <out>/staff.json and validate it
+  sheet <xlsx|csv> --out <out>   parse the filled staff sheet into <out>/staff.json and <out>/tools.json; refuses secrets
   check <out>                    every category and connector has a status, every number a label
   bundle <out>                   zip the outputs that are safe to send into studio-bundle-<date>.zip
 """
@@ -120,10 +120,28 @@ SYSTEM_COLUMNS = [
 ]
 SHEET_STATUSES = ["Inspected", "Exists but inaccessible", "Self-reported", "Confirmed not used", "Unknown"]
 
+# Tools tab: one row per tool from measure-data's master list (docs/tools.json) plus the connectors above.
+TOOL_COLUMNS = [
+    ("tool", "Tool"),
+    ("category", "Category"),
+    ("used", "We used it?"),
+    ("years", "Years used"),
+    ("where", "Where the data is (export file or folder path on this machine / admin console / API)"),
+    ("access", "Access method"),
+    ("notes", "Notes"),
+]
+TOOL_WHERE = TOOL_COLUMNS[4][1]
+TOOL_USED = ["Yes", "No", "Not sure"]
+TOOL_ACCESS = ["export file ready", "API key in local secrets file", "OAuth login", "admin login needed",
+               "not available"]
+TOOLS_BANNER = ("Do NOT put API keys, passwords or tokens in this sheet; it is sent back. "
+                "Put them in secrets.local.env (see Instructions).")
+SECRETS_FILE = "secrets.local.env"
+
 SHEET_NAMES = {"instructions": "Instructions", "staff": "Staff by year", "facts": "Studio facts",
-               "projects": "Projects", "systems": "Systems"}
+               "projects": "Projects", "systems": "Systems", "tools": "Tools"}
 CSV_NAMES = {"instructions": "instructions.csv", "staff": "staff-by-year.csv", "facts": "studio-facts.csv",
-             "projects": "projects.csv", "systems": "systems.csv"}
+             "projects": "projects.csv", "systems": "systems.csv", "tools": "tools.csv"}
 
 INSTRUCTIONS = [
     "What this is: a short sheet about how many people worked at the studio each year, and what it made. It is used to size the studio's data. Counts only.",
@@ -141,6 +159,8 @@ INSTRUCTIONS = [
     "Sheet 'Studio facts': founding year, former studio names, how the work splits across the studio model (percent, adding up to about 100), peak and current headcount, engines used.",
     "Sheet 'Projects': one row per game, prototype, game jam, tool or engine, including cancelled ones and internal tools. Ownership: own, client-owned or unclear.",
     "Sheet 'Systems': one row per kind of system. Write which tools you used (current and retired), pick a status, and the years used.",
+    "Sheet 'Tools': one row per tool, grouped by category. For each, pick 'We used it?' (Yes / No / Not sure), the years used, where the data is (an export file or folder on this machine, an admin console, or an API) and how it can be reached (Access method). Add any tool that is missing at the bottom. 'Not sure' is fine: the person running the assessment will ask you about it.",
+    "Do NOT put API keys, passwords or tokens anywhere in this file; it is sent back, and `studio.py sheet` refuses a sheet that looks like it holds one. Put keys in a file called secrets.local.env on the machine running the assessment (copy templates/secrets.local.env.example, fill in only the tools you use, read-only keys where the tool offers them). That file stays on the machine: it is never sent and never added to the bundle.",
     "Send the filled file back as it is (xlsx, or the CSV files if you used those).",
 ]
 
@@ -158,6 +178,57 @@ Blender Maya Photoshop Substance Houdini Painter Designer Mobile Console Switch 
 Ios North South East West New York London Berlin Paris India United States Kingdom Canada""".split())
 
 TEXT_EXT = {".md", ".json", ".txt", ".csv"}
+
+# Secrets. SECRET_STRONG is specific enough to scan every output file with (bundle never flags hashed IDs); the sheet
+# also refuses long hex or base64-like strings (find_secret_in_sheet), which a filled-in sheet has no reason to hold.
+SECRET_STRONG = [
+    ("an OpenAI-style 'sk-' key", re.compile(r"\bsk-(?:proj-|live-|test-)?[A-Za-z0-9_-]{16,}")),
+    ("a Slack 'xox' token", re.compile(r"\bxox[abposr]-[A-Za-z0-9-]{8,}")),
+    ("a GitHub token", re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|\bgithub_pat_[A-Za-z0-9_]{20,}")),
+    ("a Google API key", re.compile(r"\bAIza[0-9A-Za-z_-]{30,}")),
+    ("a private key block", re.compile(r"-----BEGIN [A-Z ]*(?:PRIVATE KEY|CERTIFICATE)-----")),
+    ("an AWS access key id", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
+    ("a Stripe key", re.compile(r"\b(?:sk|rk|pk)_(?:live|test)_[A-Za-z0-9]{16,}")),
+    ("a JSON web token", re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}")),
+    ("a key or password assignment", re.compile(
+        r"(?i)\b(?:api[_-]?key|secret|token|password|passwd|pwd|client[_-]?secret|access[_-]?key)\b\s*[:=]\s*['\"]?[^\s'\"]{8,}")),
+]
+HEX_RUN = re.compile(r"(?<![0-9A-Za-z])[0-9a-fA-F]{32,}(?![0-9A-Za-z])")
+B64_RUN = re.compile(r"[A-Za-z0-9+/_=-]{32,}")
+
+
+def _random_looking(run):
+    """A 32+ character run that mixes upper case, lower case and digits with few separators (not a path or name)."""
+    for part in run.split("/"):
+        part = part.rstrip("=")
+        if len(part) < 32:
+            continue
+        if (any(c.isupper() for c in part) and any(c.islower() for c in part) and any(c.isdigit() for c in part)
+                and sum(c in "_-" for c in part) <= 2):
+            return True
+    return False
+
+
+def find_secret(s, patterns=SECRET_STRONG):
+    """Return a description of the first secret-looking pattern in s, or None. Never returns the match itself."""
+    if not isinstance(s, str) or not s:
+        return None
+    for what, rx in patterns:
+        if rx.search(s):
+            return what
+    return None
+
+
+def find_secret_in_sheet(s):
+    """Stricter than find_secret: a filled sheet has no reason to hold long hex or base64-like strings."""
+    what = find_secret(s)
+    if what or not isinstance(s, str):
+        return what
+    if HEX_RUN.search(s):
+        return "a long hex string"
+    if any(_random_looking(m.group(0)) for m in B64_RUN.finditer(s)):
+        return "a long base64-like string"
+    return None
 
 
 def die(msg, code=2):
@@ -178,7 +249,7 @@ def now_local():
 
 WORKSTREAMS = [
     ("01-workforce.md", "Workforce", "Staff by year, operating history, identity merging. Inputs: the staff sheet (staff.json) and measure-code per-year authors."),
-    ("02-code.md", "Source control & code", "Perforce, Git, Plastic and SVN servers including old ones. measure-code per repo; repo-code-metadata when available."),
+    ("02-code.md", "Source control & code", "Perforce, Git, Plastic and SVN servers including old ones. Code counted per SKILL.md section 8 with measure-code (block-E code table); Blueprint counter on Unreal projects."),
     ("03-production.md", "Tracking, design & production", "Jira, Confluence, schedules, milestones, client deliveries, traceable-work counts. measure-data."),
     ("04-pipeline.md", "Builds, crashes, telemetry, QA", "CI, crash reports, profiling, telemetry, QA and certification. measure-disk and measure-data; connectors check."),
     ("05-content.md", "Art, audio & content", "Source art, engine content, audio, narrative, localisation. measure-art."),
@@ -473,9 +544,99 @@ def load_sheets(src):
     die("expected an .xlsx or .csv file")
 
 
+def sheet_secrets(sheets):
+    """Every cell of every sheet that looks like a key, token, password or private key: [(where, what)]."""
+    found = []
+    for key, rows in sheets.items():
+        for i, row in enumerate(rows or [], 1):
+            for j, v in enumerate(row or []):
+                what = find_secret_in_sheet(v) if isinstance(v, str) else None
+                if what:
+                    col = ""
+                    n = j + 1
+                    while n:
+                        n, r = divmod(n - 1, 26)
+                        col = chr(65 + r) + col
+                    found.append((f"{SHEET_NAMES.get(key, key)}!{col}{i}", what))
+    return found
+
+
+def parse_tools(rows, errors, warnings):
+    """The Tools tab -> tools.json rows. Paths on this machine stay local: tools.json records only the kind of
+    location; the full text goes to <out>/.state/tools-local.json, which bundle never includes."""
+    heads = [h for _, h in TOOL_COLUMNS]
+    trows, tmiss = table(rows, heads, "Tool")
+    if trows is None:
+        warnings.append("Tools: header row (first column 'Tool') not found; skipped")
+        return [], []
+    if tmiss:
+        errors.append("Tools: missing columns: " + ", ".join(tmiss))
+    used_key = {"yes": "yes", "y": "yes", "no": "no", "n": "no", "not sure": "not_sure", "unsure": "not_sure",
+                "dont know": "not_sure", "don t know": "not_sure", "maybe": "not_sure"}
+    access_map = {norm(x): x for x in TOOL_ACCESS}
+    out, local = [], []
+    seen = set()
+    for i, r in enumerate(trows, 1):
+        name = r["Tool"]
+        if name is None:
+            continue
+        name = str(name).strip()
+        where = f"Tools '{name}'"
+        if name.lower() in seen:
+            warnings.append(f"{where}: listed twice")
+        seen.add(name.lower())
+        u = r["We used it?"]
+        used = None if u is None else used_key.get(norm(u))
+        if u is not None and used is None:
+            errors.append(f"{where}: 'We used it?' is '{u}'; pick Yes, No or Not sure")
+        acc = r["Access method"]
+        access = None if acc is None else access_map.get(norm(acc))
+        if acc is not None and access is None:
+            errors.append(f"{where}: Access method '{acc}' is not one of: " + ", ".join(TOOL_ACCESS))
+        for col in (TOOL_WHERE, "Notes"):
+            if isinstance(r[col], str):
+                text_problems(f"{where} {col}", r[col], errors, warnings)
+        loc = r[TOOL_WHERE]
+        loc = None if loc is None else str(loc)
+        if loc is None:
+            where_kind = None
+        elif ABS_PATH_RE.search(loc) or re.search(r"(^|\s)(~/|\\\\|[A-Za-z]:[\\/])", loc):
+            where_kind = "local path"
+        elif re.search(r"(?i)\bapi\b", loc):
+            where_kind = "api"
+        elif re.search(r"(?i)admin|console|dashboard", loc):
+            where_kind = "admin console"
+        elif re.search(r"(?i)\.(zip|json|csv|xlsx?|tar|gz|mbox|pst|sql)\b|export|folder|drive|nas", loc):
+            where_kind = "export file or folder"
+        else:
+            where_kind = "other"
+        status = {"yes": "self_reported", "no": "confirmed_not_used"}.get(used, "unknown")
+        if used == "yes" and access is None:
+            warnings.append(f"{where}: used, but no Access method yet")
+        if used in ("no", None) and (access or loc) and access != "not available":
+            warnings.append(f"{where}: has an access method or location but 'We used it?' is not Yes")
+        rec = {"tool": name, "category": r["Category"], "used": used, "status": status,
+               "label": "self_reported" if used in ("yes", "no") else "unknown",
+               "years": excel_date(r["Years used"]), "where_kind": where_kind, "access": access,
+               "notes": r["Notes"]}
+        if where_kind != "local path":
+            rec["where"] = loc
+        out.append(rec)
+        if loc is not None:
+            local.append({"tool": name, "where": loc, "access": access})
+    return out, local
+
+
 def cmd_sheet(a):
     sheets, fmt = load_sheets(a.src)
     errors, warnings = [], []
+    leaked = sheet_secrets(sheets)
+    if leaked:
+        for where, what in leaked:
+            print(f"REFUSED: {where} looks like {what}", file=sys.stderr)
+        die(f"the sheet looks like it holds {len(leaked)} secret(s) (keys, tokens or passwords). Nothing was written. "
+            f"Delete them from the sheet, put keys in {SECRETS_FILE} instead (never in the sheet, never in chat), "
+            "and treat any key that was in the sheet as exposed: rotate it.", code=3)
     if sheets.get("staff") is None:
         die("no 'Staff by year' sheet found")
     headers = [h for _, h, _ in STAFF_COLUMNS]
@@ -682,6 +843,11 @@ def cmd_sheet(a):
                 elif systems[k]["status"] is None:
                     warnings.append(f"Systems {k}: no status yet (it will count as missing in `check`)")
 
+    # Tools
+    tools, tools_local = [], []
+    if sheets.get("tools"):
+        tools, tools_local = parse_tools(sheets["tools"], errors, warnings)
+
     totals = {}
     labelled = [y for y in years if y["unique_people"]["value"] is not None]
     if labelled:
@@ -695,6 +861,18 @@ def cmd_sheet(a):
     out = Path(a.out)
     write_json(out / "staff.json", doc)
     print(f"wrote {out / 'staff.json'}: {len(years)} years, {len(projects)} projects, {len(systems)} systems")
+    if tools:
+        count = {k: sum(1 for x in tools if x["used"] == k) for k in ("yes", "no", "not_sure", None)}
+        write_json(out / "tools.json", {
+            "schema": SCHEMA, "kind": "tools", "source_format": fmt, "generated": dt.date.today().isoformat(),
+            "summary": {"rows": len(tools), "used": count["yes"], "not_used": count["no"],
+                        "not_sure": count["not_sure"], "blank": count[None]},
+            "not_sure": [x["tool"] for x in tools if x["used"] == "not_sure"],
+            "used_without_access": [x["tool"] for x in tools if x["used"] == "yes" and not x["access"]],
+            "tools": tools})
+        write_json(out / ".state" / "tools-local.json", {"note": "local only; never bundled", "tools": tools_local})
+        print(f"wrote {out / 'tools.json'}: {len(tools)} tools, used {count['yes']}, not sure {count['not_sure']}, "
+              f"blank {count[None]}")
     for w in warnings:
         print("warning: " + w)
     for e in errors:
@@ -879,6 +1057,9 @@ def bundle_candidates(out):
             continue
         if p.name.startswith("studio-bundle-") and p.suffix == ".zip":
             continue
+        if p.name == SECRETS_FILE or p.name.endswith((".env", ".env.example")) or p.name.startswith(".env"):
+            skipped.append((rel, "secrets file: never sent"))
+            continue
         if p.suffix not in TEXT_EXT:
             skipped.append((rel, "not a manifest or report"))
             continue
@@ -900,13 +1081,22 @@ def cmd_bundle(a):
     if not out.is_dir():
         die(f"{out} is not a folder")
     picked, skipped = bundle_candidates(out)
-    leaks = []
+    leaks, secrets = [], []
     for rel in picked:
         txt = (out / rel).read_text(encoding="utf-8", errors="replace")
         if EMAIL_RE.search(txt):
             leaks.append(f"{rel}: contains an email address")
         if ABS_PATH_RE.search(txt):
             leaks.append(f"{rel}: contains an absolute path")
+        what = find_secret(txt)
+        if what:
+            secrets.append(f"{rel}: looks like it contains {what}")
+    if secrets:  # never overridable
+        for x in secrets:
+            print("REFUSED: " + x)
+        print("bundle not written: remove the secret from the file (keys belong only in "
+              f"{SECRETS_FILE}, which is never bundled) and rotate it if it was shared")
+        sys.exit(1)
     if leaks and not a.allow_leaks:
         for x in leaks:
             print("REFUSED: " + x)
@@ -945,7 +1135,8 @@ def main(argv=None):
     p = sub.add_parser("bundle", help="zip the outputs that are safe to send")
     p.add_argument("out")
     p.add_argument("--date", help="date in the zip name (default today)")
-    p.add_argument("--allow-leaks", action="store_true", help="write the zip even if emails or paths were found")
+    p.add_argument("--allow-leaks", action="store_true",
+                   help="write the zip even if emails or paths were found (never overrides a secret)")
     p.set_defaults(fn=cmd_bundle)
     a = ap.parse_args(argv)
     a.fn(a)
