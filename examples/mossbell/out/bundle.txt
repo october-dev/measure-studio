@@ -3,7 +3,7 @@ wrote examples/mossbell/out/studio-bundle-2026-11-27.zip  (35 files)
         5539  categories.json
         2755  connectors.json
        25311  staff.json
-       31172  studio-data-assessment.md
+       31264  studio-data-assessment.md
         9799  systems.json
        66382  tools.json
         1566  traceable.json

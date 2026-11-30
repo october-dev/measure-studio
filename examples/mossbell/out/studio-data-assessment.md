@@ -329,3 +329,5 @@ Code repos:
 
 Labels on the figures in this manifest: verified 319, estimated 60, self reported 18, unknown 56, not applicable 24.
 
+
+<!-- manifest inputs: e958407853f75a173203520b8fcbc1727d3e345a9004e09eea5965dd2443ee12 -->

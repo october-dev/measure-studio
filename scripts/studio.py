@@ -404,11 +404,17 @@ def remember_workspace(out, name):
         pass
 
 
+def same_studio(a, b):
+    """Studio names compared without case, spaces or punctuation ("Studio A" = "StudioA" = "studio-a")."""
+    k = lambda x: re.sub(r"[^0-9a-z]+", "", str(x or "").lower())
+    return bool(k(a)) and k(a) == k(b)
+
+
 def find_workspace(name=None):
     """The one earlier workspace (by name when given), else None. With several and no name: None (ask the user)."""
     ws = known_workspaces()
     if name:
-        hit = [w for w in ws if w[0].lower() == name.lower()]
+        hit = [w for w in ws if same_studio(w[0], name)]
         return hit[0][1] if hit else None
     return ws[0][1] if len(ws) == 1 else None
 
@@ -444,14 +450,14 @@ def cmd_init(a):
     if a.out:
         out = Path(a.out).expanduser()
         have = workspace_name(out)
-        if have and sname and have.lower() != sname.lower():
+        if have and sname and not same_studio(have, sname):
             die(f"{out} is the workspace of another studio ({have}); give a different folder for {sname}")
         sname = sname or have or out.name
     elif sname:
         out = find_workspace(sname)
         if out is None:  # a new studio: the default folder if free, else one named after the studio
             d0 = default_out()
-            free = not (d0 / ".state").exists() or (workspace_name(d0) or "").lower() == sname.lower()
+            free = not (d0 / ".state").exists() or same_studio(workspace_name(d0), sname)
             out = d0 if free else d0.parent / ("studio-assessment-" + slug(sname))
     else:
         if len(ws) > 1:
@@ -1379,9 +1385,15 @@ def cmd_check(a):
         print("warning: " + w)
     for e in errors:
         print("ERROR: " + e)
-    failed = print_before_finishing(before_finishing(Ctx(out)))
+    results = before_finishing(Ctx(out))
+    failed = print_before_finishing(results)
+    pending = [n for n, _, probs in results if probs is None]
     if errors or failed:
         print(f"check FAILED: {len(errors)} problem(s), {failed} 'Before finishing' check(s) fail")
+        sys.exit(1)
+    if pending:
+        print("check NOT FINISHED: everything else passes, but there is no manifest yet. Run `studio.py manifest`, "
+              "then `studio.py check` again before `bundle`.")
         sys.exit(1)
     print("check OK")
 
@@ -1628,6 +1640,42 @@ COMMIT_IDS_FILE = "commits.sha256.txt"
 OWN_FILES_FILE = "own_files.sha256.txt"
 ID_FILES = {COMMIT_IDS_FILE, OWN_FILES_FILE}
 MANIFEST = "studio-data-assessment.md"
+MANIFEST_INPUT_NAMES = {"measure.json", "staff.json", "tools.json", "categories.json", "connectors.json", "systems.json",
+                        "traceable.json", "drift.json", "commits.sha256.txt", "own_files.sha256.txt"}
+
+
+def manifest_inputs(out):
+    """Content hashes of every file the manifest is built from (so 'current' never depends on file times)."""
+    import hashlib
+    h = {}
+    for p in output_files(out):
+        if p.name in MANIFEST_INPUT_NAMES:
+            try:
+                h[p.relative_to(out).as_posix()] = hashlib.sha256(p.read_bytes()).hexdigest()
+            except OSError:
+                pass
+    return h
+
+
+MANIFEST_STAMP_RX = re.compile(r"^<!-- manifest inputs: ([0-9a-f]{64}) -->$", re.M)
+
+
+def inputs_digest(out):
+    import hashlib
+    return hashlib.sha256(json.dumps(manifest_inputs(out), sort_keys=True).encode()).hexdigest()
+
+
+def manifest_current(out):
+    """True when studio-data-assessment.md exists and was written from exactly the inputs present now (its last line
+    records a hash of every input's content, so this holds in a copied folder and inside the bundle)."""
+    m = out / MANIFEST
+    if not m.exists():
+        return False
+    try:
+        hit = MANIFEST_STAMP_RX.search(m.read_text(encoding="utf-8", errors="replace"))
+    except OSError:
+        return False
+    return bool(hit) and hit.group(1) == inputs_digest(out)
 USED = ("inspected", "exists_inaccessible", "self_reported")
 GB = 1e9
 # measure-data source kind -> (system, category key, intake section, data types)
@@ -2262,6 +2310,8 @@ def before_finishing(ctx, manifest_text=None):
     if manifest_text is None:
         p8 = None
     else:
+        if not getattr(ctx, "_writing_manifest", False) and not manifest_current(ctx.out):
+            p8.append(f"{MANIFEST} is older than the results: run `manifest` again, then `check`")
         for what, bad in (("an email address", EMAIL_RE.search(manifest_text)), ("an absolute path", ABS_PATH_RE.search(manifest_text)),
                           ("a link or remote address", URL_RE.search(manifest_text)),
                           ("something that looks like a credential", find_secret(manifest_text))):
@@ -2342,7 +2392,7 @@ def next_inputs(ctx, wf, dc, own, intake_unknown=()):
 
 
 def cmd_manifest(a):
-    out = Path(a.out)
+    out = resolve_out(a)
     if not out.is_dir():
         die(f"{out} is not a folder")
     ctx = Ctx(out)
@@ -2889,13 +2939,14 @@ def cmd_manifest(a):
 
     text = "\n".join(md) + "\n"
     dest = out / MANIFEST
+    text += f"\n<!-- manifest inputs: {inputs_digest(out)} -->\n"
     dest.write_text(text, encoding="utf-8")
     print(f"wrote {dest}: {len(rows)} repos, {len(ctx.srcs)} data sources, {len(ctx.arts)} art, {len(ctx.disks)} disk, "
           f"{len(sysrows)} systems")
     failed = print_before_finishing(before_finishing(ctx, text))
     if failed:
         print(f"{failed} 'Before finishing' check(s) fail: fix them, then run `manifest` again")
-    print("next: python3 <skill-dir>/scripts/studio.py bundle " + str(a.out))
+    print("next: python3 <skill-dir>/scripts/studio.py check " + str(out) + ", then bundle")
 
 
 # ---------------------------------------------------------------- bundle
@@ -2962,6 +3013,9 @@ def cmd_bundle(a):
     out = resolve_out(a)
     if not out.is_dir():
         die(f"{out} is not a folder")
+    if not manifest_current(out):
+        die(f"bundle not written: {MANIFEST} is missing or older than the results; run `studio.py manifest`, "
+            "then `studio.py check`, then `bundle`")
     picked, skipped = bundle_candidates(out)
     leaks, secrets = [], []
     for rel in picked:
@@ -3168,6 +3222,7 @@ def _check_report(out):
     except Exception:
         ok = False
     errs = [ln[len("ERROR: "):] for ln in buf.getvalue().splitlines() if ln.startswith("ERROR: ")]
+    _check_report.only_manifest_missing = (not ok) and "check NOT FINISHED" in buf.getvalue()
     return ok, errs
 
 
@@ -3243,8 +3298,8 @@ def dashboard_state(out):
         5: bool(m["data"]) and kind_ok("data"),
         6: bool(m["art"]) and kind_ok("art"),
         7: bool(cats) and all((c or {}).get("status") for c in cats.values()),
-        8: passes,
-        9: manifest.exists() and passes,
+        8: passes or getattr(_check_report, "only_manifest_missing", False),
+        9: manifest_current(out) and passes,
         10: fresh and passes,
     }
     steps = []
@@ -3331,7 +3386,7 @@ def dashboard_state(out):
     found = {"Repositories": len(m["code"]), "Machines and drives": len(m["disk"]), "Data sources": len(m["data"]),
              "Art and content folders": len(m["art"])}
     send = None
-    if passes and fresh:  # only a bundle made after the last change, with check passing now
+    if passes and fresh and manifest_current(out):  # a bundle made after the last change, current manifest, check passing
         send = {"bundle": str(bundles[-1].resolve()), "sheet": sheet_path}
     return {"steps": steps, "todos": todos, "found": found, "tools": found_tools, "send": send,
             "sheet_path": sheet_path, "passes": passes}
@@ -3434,7 +3489,7 @@ def main(argv=None):
     for name, hlp in (("manifest", "write studio-data-assessment.md: the manifest (blocks A-H), definitions, next inputs"),
                       ("summary", "alias of manifest (writes studio-data-assessment.md)")):
         p = sub.add_parser(name, help=hlp)
-        p.add_argument("out")
+        p.add_argument("out", nargs="?", help="assessment folder (default: the only one on this machine)")
         p.add_argument("--date", help="date completed, shown in the manifest (default today)")
         p.set_defaults(fn=cmd_manifest)
     p = sub.add_parser("bundle", help="zip the outputs that are safe to send")

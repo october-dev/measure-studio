@@ -316,8 +316,8 @@ pass "sheet warns about a possible person's name"
 
 # --- check passes once everything is filled (the Mossbell example)
 "$PY" "$HERE/tests/fill_example.py" "$OUT" >/dev/null
-"$PY" "$S" check "$OUT" >"$WORK/check.log" || { cat "$WORK/check.log"; exit 1; }
-grep -q "check OK" "$WORK/check.log"
+rc=0; "$PY" "$S" check "$OUT" >"$WORK/check.log" || rc=$?
+[ $rc -eq 1 ] && grep -q "check NOT FINISHED" "$WORK/check.log" || { cat "$WORK/check.log"; echo "FAIL - check before the manifest must not say OK"; exit 1; }
 for n in 1 2 3 4 5 6 7; do grep -q "PASS  $n\. " "$WORK/check.log" || { cat "$WORK/check.log"; exit 1; }; done
 grep -q "PENDING 8\. " "$WORK/check.log"
 "$PY" - "$OUT" <<'EOF'
@@ -422,9 +422,9 @@ cmp -s "$OUT/studio-data-assessment.md" "$HERE/examples/mossbell/out/studio-data
 test ! -e "$OUT/studio-summary.md"
 pass "manifest writes blocks A-H with the broker's columns, distinct commits and own lines, definitions, next inputs, appendix (summary is an alias)"
 
-SUM="$WORK/sum"; cp -r "$OUT" "$SUM"; rm -rf "$SUM/code" "$SUM/data" "$SUM/art" "$SUM/disk" "$SUM/systems.json" "$SUM/traceable.json"
+SUM="$WORK/sum"; cp -r "$OUT" "$SUM"; rm -f "$SUM/studio-data-assessment.md"; rm -rf "$SUM/code" "$SUM/data" "$SUM/art" "$SUM/disk" "$SUM/systems.json" "$SUM/traceable.json"
 "$PY" "$HERE/tests/fill_measures.py" "$SUM"
-"$PY" "$S" check "$SUM" >/dev/null || { "$PY" "$S" check "$SUM"; exit 1; }
+"$PY" "$S" check "$SUM" >"$WORK/sumcheck.log" || grep -q "check NOT FINISHED" "$WORK/sumcheck.log" || { cat "$WORK/sumcheck.log"; exit 1; }
 "$PY" "$S" manifest "$SUM" --date 2026-11-27 >"$WORK/summary2.log"
 grep -q "2 repos, 6 data sources, 1 art, 1 disk" "$WORK/summary2.log"
 money_free "$SUM/studio-data-assessment.md"
@@ -578,6 +578,10 @@ echo 'id,message' > "$OUT/data/messages.csv"
 printf 'PK' > "$OUT/data/slack-export.zip"
 cp "$HERE/templates/secrets.local.env.example" "$OUT/secrets.local.env"
 "$PY" -c 'import sys; open(sys.argv[1], "a").write("GITHUB_TOKEN=gh" + "p_" + "Zx81" * 9 + "\n")' "$OUT/secrets.local.env"
+rm -f "$OUT/studio-data-assessment.md"; fails "bundle refuses without a current manifest" "$PY" "$S" bundle "$OUT" --date 2026-01-02
+"$PY" "$S" manifest "$OUT" --date 2026-11-27 >/dev/null
+"$PY" "$S" check "$OUT" >"$WORK/check-after.log" || { cat "$WORK/check-after.log"; exit 1; }
+grep -q "check OK" "$WORK/check-after.log"
 "$PY" "$S" bundle "$OUT" --date 2026-01-02 >"$WORK/bundle.log"
 Z="$OUT/studio-bundle-2026-01-02.zip"
 test -s "$Z"
@@ -636,6 +640,8 @@ for t in ("Adobe After Effects", "Customer Support"):
     w = []; m.text_problems("x", t, [], w); assert not w, (t, w)
 w = []; m.text_problems("x", "Jane Roe", [], w); assert w
 EOF
+fails "bundle refuses when the manifest is older than a changed result" "$PY" "$S" bundle "$OUT" --date 2026-01-03
+"$PY" "$S" manifest "$OUT" --date 2026-11-27 >/dev/null
 "$PY" "$S" bundle "$OUT" --date 2026-01-03 >/dev/null
 pass "a stale bundle hides the send box; dotfiles are not exports; drives need confirming; product and role phrases are not names"
 
@@ -769,6 +775,7 @@ PYTHONIOENCODING=ascii "$PY" "$S" check "$WORK/exdash" 2>&1 | grep -q "Traceback
 echo "ok - an ascii (cp1252-like) console never crashes check"
 printf '{"files": {"Source/x.cpp": "excluded"}}' > "$WORK/exdash/code/settle.json"
 printf '{"themes": ["raw draft"]}' > "$WORK/exdash/code/census-draft.json"
+"$PY" "$S" manifest "$WORK/exdash" >/dev/null 2>&1 || true
 "$PY" "$S" bundle "$WORK/exdash" --date 2026-01-03 --allow-leaks > "$WORK/b3.log" 2>&1 || true
 "$PY" - "$WORK/exdash" <<'EOF'
 import sys, zipfile, pathlib
@@ -786,4 +793,11 @@ for t in ("and/or", "client/server split", "v1.2/x", "measure-code 0.8.4/0.8.3",
     assert not st.URL_RE.search(t), t
 EOF
 echo "ok - check 8 catches links without a scheme"
+"$PY" - "$S" <<'EOF'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("st", sys.argv[1]); st = importlib.util.module_from_spec(spec); spec.loader.exec_module(st)
+assert st.same_studio("Studio A", "StudioA") and st.same_studio("studio-a", "STUDIO A") and not st.same_studio("Studio A", "Studio B")
+assert not st.same_studio("", "")
+EOF
+echo "ok - studio names match without case, spaces or punctuation (no duplicate workspace)"
 echo "selftest passed ($("$PY" --version 2>&1))"
