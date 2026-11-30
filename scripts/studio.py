@@ -177,6 +177,10 @@ INSTRUCTIONS = [
 ]
 
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+# links and remote addresses, with or without a scheme: https://x, www.x, bitbucket.org/team/repo, gitlab.com/a/b,
+# git@host:org/repo, and host.tld/org/repo for any host
+URL_RE = re.compile(r"\b(?:https?|ssh|git|ftp)://\S+|\bwww\.[\w-]+\.\S+|\b[\w.-]+@[\w.-]+:[\w./-]+|"
+                    r"\b(?:[a-z0-9-]+\.)+[a-z]{2,24}/[\w.~-]+(?:/[\w.~-]+)*", re.I)
 PHONE_RE = re.compile(r"\+?\d[\d\s().-]{8,}\d")
 ABS_PATH_RE = re.compile(r"(?<![A-Za-z0-9.])(/(?:Users|home|root|mnt|Volumes)/[A-Za-z]|[A-Za-z]:\\[A-Za-z])")
 NAME_RE = re.compile(r"\b[A-Z][a-z]+ [A-Z][a-z]+\b")
@@ -335,34 +339,128 @@ Every number carries a label (verified / estimated / self_reported / unknown / n
 """
 
 
-DEFAULT_OUT = Path.home() / "studio-assessment"          # ~/studio-assessment, %USERPROFILE%\\studio-assessment
-POINTER_FILE = Path.home() / ".studio-assessment-path"   # where the last workspace is, so a later session finds it
+MIN_MEASURE_CODE = (0, 8, 4)
 
 
-def find_workspace():
-    """The earlier assessment folder: the pointer file, else the default folder, else None."""
+def _home():
+    return Path(os.environ.get("HOME") or os.environ.get("USERPROFILE") or str(Path.home()))
+
+
+def default_out():
+    return _home() / "studio-assessment"          # ~/studio-assessment, %USERPROFILE%\\studio-assessment
+
+
+def registry_file():
+    return _home() / ".studio-assessments.json"   # every workspace on this machine, so a later session finds the right one
+
+
+DEFAULT_OUT = Path("~/studio-assessment")
+
+
+def workspace_name(p):
     try:
-        p = Path(POINTER_FILE.read_text(encoding="utf-8").strip())
-        if p.is_dir():
-            return p
+        d = json.loads((Path(p) / ".state" / "studio.json").read_text(encoding="utf-8"))
+        return str(d.get("name") or "") or None
+    except (OSError, ValueError, UnicodeDecodeError, AttributeError):
+        return None
+
+
+def known_workspaces():
+    """[(name, path, updated)] for every workspace recorded on this machine that still exists (newest first)."""
+    rows = {}
+    try:
+        reg = json.loads(registry_file().read_text(encoding="utf-8"))
+        for r in reg.get("workspaces", []) if isinstance(reg, dict) else []:
+            p = Path(str(r.get("path", "")))
+            if p.is_dir() and (p / ".state").is_dir():
+                rows[str(p.resolve())] = r
+    except (OSError, ValueError, UnicodeDecodeError, AttributeError):
+        pass
+    d0 = default_out()
+    if d0.is_dir() and (d0 / ".state").is_dir() and str(d0.resolve()) not in rows:
+        rows[str(d0.resolve())] = {"path": str(d0), "name": workspace_name(d0)}
+    out = []
+    for path, r in rows.items():
+        p = Path(path)
+        try:
+            upd = dt.datetime.fromtimestamp(max(x.stat().st_mtime for x in [p] + list(p.glob("*")))).strftime("%Y-%m-%d %H:%M")
+        except (OSError, ValueError):
+            upd = "?"
+        out.append((workspace_name(p) or r.get("name") or p.name, p, upd))
+    return sorted(out, key=lambda x: x[2], reverse=True)
+
+
+def remember_workspace(out, name):
+    try:
+        reg = json.loads(registry_file().read_text(encoding="utf-8"))
+        assert isinstance(reg, dict)
+    except (OSError, ValueError, UnicodeDecodeError, AssertionError):
+        reg = {"workspaces": []}
+    ws = [r for r in reg.get("workspaces", []) if isinstance(r, dict) and Path(str(r.get("path", ""))).resolve() != out.resolve()]
+    ws.append({"path": str(out.resolve()), "name": name})
+    try:
+        write_json(registry_file(), {"schema": SCHEMA, "kind": "workspaces", "workspaces": ws})
     except OSError:
         pass
-    return DEFAULT_OUT if DEFAULT_OUT.is_dir() else None
+
+
+def find_workspace(name=None):
+    """The one earlier workspace (by name when given), else None. With several and no name: None (ask the user)."""
+    ws = known_workspaces()
+    if name:
+        hit = [w for w in ws if w[0].lower() == name.lower()]
+        return hit[0][1] if hit else None
+    return ws[0][1] if len(ws) == 1 else None
+
+
+def resolve_out(a, must_exist=True):
+    """<out> from the command line, else the only workspace on this machine; several or none: stop and say why."""
+    if getattr(a, "out", None):
+        return Path(a.out).expanduser()
+    ws = known_workspaces()
+    if len(ws) == 1:
+        return ws[0][1]
+    if not ws:
+        die("no assessment folder found on this machine; run `studio.py init` first (or give the folder)")
+    die("several assessment folders on this machine; give the folder, or ask the user which studio:\n" +
+        "\n".join(f"  {n}  {p}  (updated {u})" for n, p, u in ws))
 
 
 def cmd_where(a):
-    w = find_workspace()
-    if not w:
-        print(f"no earlier assessment found; start one with: studio.py init  (creates {DEFAULT_OUT})")
+    ws = known_workspaces()
+    if not ws:
+        print(f"no earlier assessment found; start one with: studio.py init --name <studio>  (creates {default_out()})")
         sys.exit(1)
-    codes = len(list((w / "code").glob("*/measure.json"))) if (w / "code").is_dir() else 0
-    print(f"{w}  ({codes} code results; salts in .state/)")
+    if len(ws) > 1:
+        print("several assessments on this machine; ask the user which studio this run is for:")
+    for n, p, u in ws:
+        codes = len(list((p / "code").glob("*/measure.json"))) if (p / "code").is_dir() else 0
+        print(f"{n}  {p}  (updated {u}; {codes} code results; salts in .state/)")
 
 
 def cmd_init(a):
-    out = Path(a.out).expanduser() if a.out else DEFAULT_OUT
-    if not a.out and find_workspace():
-        out = find_workspace()  # reuse the earlier workspace and its salts
+    sname = (a.name or "").strip() or None
+    ws = known_workspaces()
+    if a.out:
+        out = Path(a.out).expanduser()
+        have = workspace_name(out)
+        if have and sname and have.lower() != sname.lower():
+            die(f"{out} is the workspace of another studio ({have}); give a different folder for {sname}")
+        sname = sname or have or out.name
+    elif sname:
+        out = find_workspace(sname)
+        if out is None:  # a new studio: the default folder if free, else one named after the studio
+            d0 = default_out()
+            free = not (d0 / ".state").exists() or (workspace_name(d0) or "").lower() == sname.lower()
+            out = d0 if free else d0.parent / ("studio-assessment-" + slug(sname))
+    else:
+        if len(ws) > 1:
+            die("several assessment folders on this machine; rerun with --name <studio> (or give the folder):\n" +
+                "\n".join(f"  {n}  {p}  (updated {u})" for n, p, u in ws))
+        if ws:
+            out, sname = ws[0][1], ws[0][0]  # reuse the earlier workspace and its salts
+        else:
+            out, sname = default_out(), "studio"
     stamp = now_local()
     created, kept = [], []
 
@@ -455,9 +553,12 @@ Resume from this file on later runs. Newest version first.
         print("kept     " + r + " (exists; --force overwrites)")
     print(f"workspace ready: {out}")
     try:
-        POINTER_FILE.write_text(str(out.resolve()) + "\n", encoding="utf-8")
+        sp = out / ".state" / "studio.json"
+        if not sp.exists() or a.name:
+            write_json(sp, {"schema": SCHEMA, "kind": "workspace", "name": sname})
     except OSError:
         pass
+    remember_workspace(out, sname)
 
 
 # ---------------------------------------------------------------- xlsx reading (stdlib)
@@ -1055,7 +1156,7 @@ def output_files(out):
 
 
 def drift_status(mj, md=None):
-    """(ok, why) for a drift.json beside an older measure.json. It is accepted only when drift_check 0.8.3 or later
+    """(ok, why) for a drift.json beside an older measure.json. It is accepted only when drift_check 0.8.4 or later
     wrote it in the last 30 days after a successful sync, said ok_keep with no reasons, verified the earlier file's
     payload digest, and its label, commit count and file hash all match this measure.json. Anything else, a malformed
     file included, is refused (never a crash)."""
@@ -1080,7 +1181,7 @@ def drift_status(mj, md=None):
     git_ = md.get("git") if isinstance(md.get("git"), dict) else {}
     checks = [
         (d.get("schema") == "october.drift/v1" and d.get("tool") == "drift_check", "not a drift_check file"),
-        (ver >= (0, 8, 3), f"made by drift_check {d.get('tool_version')}; 0.8.3 or later is needed"),
+        (ver >= MIN_MEASURE_CODE, f"made by drift_check {d.get('tool_version')}; {'.'.join(map(str, MIN_MEASURE_CODE))} or later is needed"),
         (d.get("verdict") == "ok_keep" and d.get("reasons") == [], f"verdict {d.get('verdict')}"),
         (d.get("sync_status") in ("fetched", "no_remote"), "the check did not sync with the remote"),
         (isinstance(nw.get("commits_all_branches"), int), "drift.json has no current counts"),
@@ -1100,7 +1201,7 @@ def drift_ok(mj):
 
 
 def cmd_check(a):
-    out = Path(a.out)
+    out = resolve_out(a)
     if not out.is_dir():
         die(f"{out} is not a folder")
     errors, warnings = [], []
@@ -1125,7 +1226,7 @@ def cmd_check(a):
         if "not_a_git_repository" in (d.get("status_reasons") or []):
             continue
         ver = tuple(int(x) for x in re.findall(r"\d+", str(d.get("tool_version") or "0"))[:3])
-        if ver < (0, 8, 1):
+        if ver < MIN_MEASURE_CODE:
             ok_, why_ = drift_status(mj, d)
             if ok_:
                 continue  # an older result that drift_check confirmed is still right
@@ -1137,7 +1238,7 @@ def cmd_check(a):
         sy = (d.get("sync") or {}).get("status")
         reasons_ = d.get("status_reasons") or []
         if d.get("sync") is None and "no_commits" not in reasons_:
-            errors.append(f"code/{lbl}: no sync record, so it is unknown whether the copy was current; re-run with measure-code 0.8.1+")
+            errors.append(f"code/{lbl}: no sync record, so it is unknown whether the copy was current; re-run with measure-code 0.8.4+")
         if "tree_not_primary" in reasons_:
             errors.append(f"code/{lbl}: the measured branch could not be checked out, so lines of code describe another "
                           "branch; free disk space or use a shorter output path and re-run")
@@ -1898,7 +1999,7 @@ def system_rows(ctx):
                      "size": Fig(counts.get(size_k), lab) if size_k else Fig(None, "unknown"),
                      "first": sp.get("first"), "last": sp.get("last"), "pre": pre,
                      "version": VERSION_WORDS.get(vh, vh or "unknown"), "restrictions": flags, "label": lab,
-                     "metrics": metrics, "measured": True, "tools": tools})
+                     "metrics": metrics, "measured": True, "tools": tools, "file_dates": kind in ("files", "drive")})
     for folder, d in ctx.arts:
         sc = d.get("studio_content") or {}
         am = sc.get("audio_middleware") or {}
@@ -1917,7 +2018,7 @@ def system_rows(ctx):
                      "first": sp.get("first"), "last": sp.get("last"),
                      "pre": Fig(cg.get("share"), cg.get("label") or "estimated") if cg.get("share") is not None else Fig(None, "unknown"),
                      "version": "unknown (a file listing shows the current version only)", "restrictions": flags,
-                     "label": vol.label, "metrics": metrics, "measured": True, "tools": set()})
+                     "label": vol.label, "metrics": metrics, "measured": True, "tools": set(), "file_dates": True})
     for folder, d in ctx.disks:
         st = d.get("studio") or {}
         slab = _lab((d.get("labels") or {}).get("studio")) or _default_label(d)
@@ -2162,6 +2263,7 @@ def before_finishing(ctx, manifest_text=None):
         p8 = None
     else:
         for what, bad in (("an email address", EMAIL_RE.search(manifest_text)), ("an absolute path", ABS_PATH_RE.search(manifest_text)),
+                          ("a link or remote address", URL_RE.search(manifest_text)),
                           ("something that looks like a credential", find_secret(manifest_text))):
             if bad:
                 p8.append(f"{MANIFEST} contains {what}")
@@ -2282,7 +2384,9 @@ def cmd_manifest(a):
     add("")
     bits = []
     founded = fact("founded")
-    spans = span_of([r for r in sysrows if not r.get("disk") and r["measured"]])
+    # years of operation come from dated records (commits, messages, tickets, rows), never file times: copied or stock
+    # files carry dates that say nothing about when the studio worked
+    spans = span_of([r for r in sysrows if not r.get("disk") and not r.get("file_dates") and r["measured"]])
     if founded.value is not None:
         bits.append(f"Founded in {founded.value}{LABEL_MARK.get(founded.label, '')}"
                     + (f"; its datasets run from {spans[0].isoformat()} to {spans[1].isoformat()}" if spans else "") + ".")
@@ -2540,7 +2644,7 @@ def cmd_manifest(a):
     measured = [r for r in sysrows if r["measured"]]
     size = combine([r["size"] for r in sysrows])
     unsized = sum(1 for r in sysrows if r["size"].value is None)
-    allspan = span_of([r for r in sysrows if not r.get("disk") and r["measured"]])
+    allspan = span_of([r for r in sysrows if not r.get("disk") and not r.get("file_dates") and r["measured"]])
     add("| Total | Value | Notes |")
     add("|---|---|---|")
     add(f"| Systems (rows in block D) | {L.fmt(Fig(len(sysrows), 'verified'))} | {len(measured)} measured, "
@@ -2550,7 +2654,7 @@ def cmd_manifest(a):
     add(f"| Total size (GB) | {sz} | " + (f"lower bound: {unsized} of {len(sysrows)} systems unsized" if unsized else "every system sized")
         + "; drives and disks can hold copies of other systems |")
     add(f"| Overall date range | {fmt_span(allspan)} | " + (f"{allspan[0].isoformat()} to {allspan[1].isoformat()}; " if allspan else "")
-        + "first dataset start to last dataset end; disk file dates left out |")
+        + "first dataset start to last dataset end; file dates (disks, drive exports, art) left out |")
     add(f"| Own lines of code | {L.fmt(own['distinct'])} | {own['how']} |")
     add(f"| Blueprints / Blueprint nodes | {L.fmt(bps)} / {L.fmt(bpn)} | own Content folders of Unreal projects |")
     add(f"| Commits (distinct) | {L.fmt(dc['distinct'])} | per-repo sum {L.fmt(dc['sum'])} |")
@@ -2695,7 +2799,7 @@ def cmd_manifest(a):
         "**Contributors (people):** commit authors without bots or agents, merged on email, GitHub login and normalised name, and across repos on hashed identities; people, not accounts.",
         "**Volumes:** each system reports its own unit (messages, tickets, pages, rows, files, changelists); units are never added together. GB = 10^9 bytes.",
         "**Pre-Nov-2022 share:** the share of a system's dated items before 2022-11-30, which buyers treat as proof of human work.",
-        "**Years of operation / date range:** from the first dataset's start to the last dataset's end; file dates on disks are left out.",
+        "**Years of operation / date range:** from the first dataset's start to the last dataset's end; file dates (disks, drive and folder exports, art libraries) are left out: copied or stock files say nothing about when the studio worked.",
         "**Traceable work:** finished cases whose output and inputs can be linked (block F); bug to fix = resolved bug tickets whose key a commit message names, matched on hashed keys.",
         "**Labels:** verified = measured within the stated scope; estimated = calculated from a sample or assumption (method stated); self-reported = told, not measured; unknown = not established (never 0); n/a = not applicable.",
     ]:
@@ -2812,6 +2916,9 @@ def bundle_candidates(out):
         if p.name in (DASHBOARD_FILE, PROGRESS_FILE):
             skipped.append((rel, "local dashboard file: never sent"))
             continue
+        if p.name in ("settle.json", "settle.example.json") or "draft" in p.name.lower():
+            skipped.append((rel, "working file (settling decisions or a draft): holds repo paths or unchecked text, never sent"))
+            continue
         if p.name == "drift.json":
             import hashlib
             mj = p.parent / "measure.json"
@@ -2848,8 +2955,11 @@ def bundle_candidates(out):
     return picked, skipped
 
 
+BUNDLE_MANIFEST = "bundle-manifest.json"
+
+
 def cmd_bundle(a):
-    out = Path(a.out)
+    out = resolve_out(a)
     if not out.is_dir():
         die(f"{out} is not a folder")
     picked, skipped = bundle_candidates(out)
@@ -2876,9 +2986,13 @@ def cmd_bundle(a):
         sys.exit(1)
     date = a.date or dt.date.today().isoformat()
     zpath = out / f"studio-bundle-{date}.zip"
+    import hashlib
+    man = {"schema": SCHEMA, "kind": "bundle_manifest",
+           "files": {rel.as_posix(): hashlib.sha256((out / rel).read_bytes()).hexdigest() for rel in picked}}
     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
         for rel in picked:
             z.write(out / rel, rel.as_posix())
+        z.writestr(BUNDLE_MANIFEST, json.dumps(man, indent=1, sort_keys=True))
     print(f"wrote {zpath}  ({len(picked)} files)")
     with zipfile.ZipFile(zpath) as z:
         for info in z.infolist():
@@ -3023,7 +3137,7 @@ def load_progress(out):
 
 
 def cmd_progress(a):
-    out = Path(a.out)
+    out = resolve_out(a)
     if not out.is_dir():
         die(f"{out} is not a folder")
     d = load_progress(out)
@@ -3072,18 +3186,28 @@ def _nonempty_dir(p):
 
 CODE_HOSTS = {"github", "gitlab", "bitbucket", "azure-devops", "azure-repos", "gitea", "codeberg", "git", "perforce",
               "helix-core", "plastic-scm", "unity-version-control", "svn", "subversion"}
+SUITE_PARTS = {"google-workspace": {"mbox", "files"}, "microsoft-365": {"mbox", "files", "teams"},
+               "office-365": {"mbox", "files", "teams"}}
+SUITE_COVERED_BY = set(SUITE_PARTS)
 SOURCE_ALIASES = {"gmail": "mbox", "outlook": "mbox", "email": "mbox", "google-drive": "files", "dropbox": "files",
                   "onedrive": "files", "box": "files", "sharepoint": "files", "mysql": "sql", "postgresql": "sql",
                   "postgres": "sql", "google-bigquery": "bigquery", "microsoft-teams": "teams"}
 
 
 def _bundle_fresh(out, bundle):
-    """The bundle is newer than every file it would hold now (so it reflects the current results)."""
+    """The bundle holds exactly the files it would hold now, byte for byte (compared by content hash against the
+    bundle's own manifest, not by file times, so a copied old zip does not count as fresh)."""
+    import hashlib
     try:
-        bt = bundle.stat().st_mtime
         picked, _ = bundle_candidates(out)
-        return all((out / rel).stat().st_mtime <= bt for rel in picked)
-    except OSError:
+        with zipfile.ZipFile(bundle) as z:
+            man = json.loads(z.read(BUNDLE_MANIFEST).decode("utf-8"))
+        files = man.get("files") if isinstance(man, dict) else None
+        if not isinstance(files, dict):
+            return False
+        now = {rel.as_posix(): hashlib.sha256((out / rel).read_bytes()).hexdigest() for rel in picked}
+        return now == files
+    except (OSError, KeyError, ValueError, zipfile.BadZipFile, UnicodeDecodeError):
         return False
 
 
@@ -3134,10 +3258,14 @@ def dashboard_state(out):
         steps.append((n, title, st))
     data_srcs = set()
     for lbl_, d_ in m["data"]:
-        for v_ in (d_.get("source"), d_.get("source_type"), d_.get("tool_name")):
-            if isinstance(v_, str) and v_:
-                data_srcs.add(slug(v_))
+        items = [d_] + [x for x in (d_.get("sources") or []) if isinstance(x, dict)]
+        for it in items:  # one file per source (older) or one file with a sources list (measure-data 0.4+)
+            for v_ in (it.get("source"), it.get("source_type"), it.get("tool_name")):
+                if isinstance(v_, str) and v_:
+                    data_srcs.add(slug(v_))
         data_srcs.add(slug(lbl_.split("/")[-1]))
+    if {"mbox", "files"} & data_srcs:  # a suite is covered once its mail or drive export is measured
+        data_srcs.update(SUITE_COVERED_BY & {k for k, v in SUITE_PARTS.items() if v & data_srcs})
     tools = [t for t in (tools_doc.get("tools") or []) if isinstance(t, dict)]
     found_tools = {"measured": 0, "waiting": 0, "not_used": 0, "unknown": 0}
     export_todo = []
@@ -3260,7 +3388,7 @@ td{{padding:.35rem 0;border-bottom:1px solid var(--line)}}td+td{{text-align:righ
 
 
 def cmd_dashboard(a):
-    out = Path(a.out)
+    out = resolve_out(a)
     if not out.is_dir():
         die(f"{out} is not a folder")
     st = dashboard_state(out)
@@ -3282,12 +3410,18 @@ def cmd_dashboard(a):
 
 
 def main(argv=None):
+    for _stream in (sys.stdout, sys.stderr):  # a Windows console in cp1252 must never crash a run on a character
+        try:
+            _stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
     ap = argparse.ArgumentParser(prog="studio.py", description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("where", help="print the earlier assessment folder (from the pointer file or the default)")
+    p = sub.add_parser("where", help="list the assessment folders on this machine (name, folder, last updated)")
     p.set_defaults(fn=cmd_where)
     p = sub.add_parser("init", help="create workstream files, runbook, categories.json, connectors.json")
-    p.add_argument("out", nargs="?", help=f"assessment folder (default: the earlier one, else {DEFAULT_OUT})")
+    p.add_argument("out", nargs="?", help=f"assessment folder (default: this studio's earlier one, else {DEFAULT_OUT})")
+    p.add_argument("--name", help="the studio's name: keeps several studios' workspaces on one machine apart")
     p.add_argument("--force", action="store_true", help="overwrite existing files")
     p.set_defaults(fn=cmd_init)
     p = sub.add_parser("sheet", help="parse the filled staff sheet into staff.json")
@@ -3295,7 +3429,7 @@ def main(argv=None):
     p.add_argument("--out", required=True)
     p.set_defaults(fn=cmd_sheet)
     p = sub.add_parser("check", help="statuses, labels and zeros that should be unknown")
-    p.add_argument("out")
+    p.add_argument("out", nargs="?", help="assessment folder (default: the only one on this machine)")
     p.set_defaults(fn=cmd_check)
     for name, hlp in (("manifest", "write studio-data-assessment.md: the manifest (blocks A-H), definitions, next inputs"),
                       ("summary", "alias of manifest (writes studio-data-assessment.md)")):
@@ -3304,17 +3438,17 @@ def main(argv=None):
         p.add_argument("--date", help="date completed, shown in the manifest (default today)")
         p.set_defaults(fn=cmd_manifest)
     p = sub.add_parser("bundle", help="zip the outputs that are safe to send")
-    p.add_argument("out")
+    p.add_argument("out", nargs="?", help="assessment folder (default: the only one on this machine)")
     p.add_argument("--date", help="date in the zip name (default today)")
     p.add_argument("--allow-leaks", action="store_true",
                    help="write the zip even if emails or paths were found (never overrides a secret)")
     p.set_defaults(fn=cmd_bundle)
     p = sub.add_parser("dashboard", help="write dashboard.html: progress, what we need from you, what was found (stays local)")
-    p.add_argument("out")
+    p.add_argument("out", nargs="?", help="assessment folder (default: the only one on this machine)")
     p.add_argument("--open", action="store_true", help="open it in the browser")
     p.set_defaults(fn=cmd_dashboard)
     p = sub.add_parser("progress", help="record a step's status or a confirmed to-do for the dashboard")
-    p.add_argument("out")
+    p.add_argument("out", nargs="?", help="assessment folder (default: the only one on this machine)")
     p.add_argument("--step", type=int)
     p.add_argument("--status", choices=["done", "running"])
     p.add_argument("--confirm", action="append", metavar="TODO_ID")

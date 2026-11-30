@@ -2,7 +2,7 @@
  "schema": "october.measure/v1",
  "kind": "code",
  "tool": "measure-code",
- "tool_version": "0.8.3",
+ "tool_version": "0.8.4",
  "mode": "full",
  "sync": {
   "status": "fetched"

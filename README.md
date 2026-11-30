@@ -9,7 +9,7 @@ Part of the October measurement skills: [measure-disk](https://github.com/octobe
 - [`SKILL.md`](SKILL.md): the studio data assessment skill (`assess-studio-data`), written by a data broker and used verbatim with the author's permission, followed by an **"October orchestration (added)"** section that wires it to the sibling skills, the staff sheet, the connectors check, the category status table and the manifest (`studio-data-assessment.md`).
 - [`templates/staff-by-year.xlsx`](templates/staff-by-year.xlsx): the sheet the studio fills in (instructions, staff by year 2010-2026, studio facts, projects, systems, and a **Tools** tab: every tool in measure-data's master list plus the connectors check, with "We used it?", years, where the data is and how it can be reached). The same sheets are in [`templates/`](templates/) as CSV files for people without Excel.
 - [`templates/secrets.local.env.example`](templates/secrets.local.env.example): commented `KEY=` lines for the common connectors, with the read-only scope to ask for. The studio copies it to `secrets.local.env` on the machine running the assessment; keys never go in the sheet or the chat, and the file is never sent.
-- [`scripts/studio.py`](scripts/studio.py): a small helper (standard library only) with eight commands: `where` (finds an earlier workspace), `init` (default `~/studio-assessment`), `sheet`, `check`, `manifest` (alias `summary`), `bundle`, plus `dashboard` (a local page with progress, what the studio needs to do and what was found; never sent) and `progress` (updates it).
+- [`scripts/studio.py`](scripts/studio.py): a small helper (standard library only) with eight commands: `where` (lists every assessment on this machine by studio name), `init --name <studio>` (default `~/studio-assessment`; a second studio gets its own folder), `sheet`, `check`, `manifest` (alias `summary`), `bundle`, plus `dashboard` (a local page with progress, what the studio needs to do and what was found; never sent) and `progress` (updates it).
 - [`scripts/count_blueprints.py`](scripts/count_blueprints.py): the Unreal Blueprint counter from the appendix of SKILL.md, copied verbatim with the author's permission.
 
 ## Install
@@ -47,7 +47,7 @@ The agent follows SKILL.md. The helper commands it uses:
 
 ```bash
 S=$SKILL/scripts/studio.py
-python3 $S init     ./studio-out                             # workstream files, runbook, categories/connectors/systems/traceable.json, local salts
+python3 $S init     ./studio-out --name <studio>                            # workstream files, runbook, categories/connectors/systems/traceable.json, local salts
 python3 $S sheet    ~/Downloads/staff-by-year.xlsx --out ./studio-out   # filled staff sheet -> staff.json + tools.json (validated; refuses secrets)
 python3 $S check    ./studio-out                             # statuses and labels, plus SKILL.md's "Before finishing" list (PASS / FAIL each)
 python3 $S manifest ./studio-out                             # studio-data-assessment.md: blocks A-H, definitions, next inputs, totals appendix

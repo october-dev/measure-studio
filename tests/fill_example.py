@@ -195,7 +195,7 @@ for (label, project, typ, engine, vcs, lang, first, last, n_commits, n_files, n_
     bp = {"repo-a": (1240, 71800, 38, 5120, 150, 8600), "repo-b": (410, 28600, 6, 1480, 22, 1300)}.get(label)
     git = vcs == "git"
     doc = {
-        "schema": "october.measure/v1", "kind": "code", "tool": "measure-code", "tool_version": "0.8.3", "mode": "full",
+        "schema": "october.measure/v1", "kind": "code", "tool": "measure-code", "tool_version": "0.8.4", "mode": "full",
         "sync": {"status": "fetched" if git else "no_remote"},
         "status": "measured", "estimate": False, "status_reasons": [], "label": label, "tags": tags,
         "cutoff": "2025-01-01", "cutoff_early": "2022-11-30", "span": {"first": first_d, "last": last_d},

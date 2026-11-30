@@ -179,7 +179,7 @@ Totals within each unit only: tickets are never added to files, nor messages to 
 |---|---|---|
 | Systems (rows in block D) | 29 | 26 measured, 3 in use but not measured yet |
 | Total size (GB) | 20,342.1 (est.) | lower bound: 20 of 29 systems unsized; drives and disks can hold copies of other systems |
-| Overall date range | 2011-2026 (15.7 years) | 2011-03-01 to 2026-11-04; first dataset start to last dataset end; disk file dates left out |
+| Overall date range | 2011-2026 (15.7 years) | 2011-03-01 to 2026-11-04; first dataset start to last dataset end; file dates (disks, drive exports, art) left out |
 | Own lines of code | 967,526 | distinct own-code file contents across 6 repos |
 | Blueprints / Blueprint nodes | 1,650 / 100,400 | own Content folders of Unreal projects |
 | Commits (distinct) | 7,162 | per-repo sum 8,269 |
@@ -268,7 +268,7 @@ Staff by year for the intake form (unique people in each group):
 - **Contributors (people):** commit authors without bots or agents, merged on email, GitHub login and normalised name, and across repos on hashed identities; people, not accounts.
 - **Volumes:** each system reports its own unit (messages, tickets, pages, rows, files, changelists); units are never added together. GB = 10^9 bytes.
 - **Pre-Nov-2022 share:** the share of a system's dated items before 2022-11-30, which buyers treat as proof of human work.
-- **Years of operation / date range:** from the first dataset's start to the last dataset's end; file dates on disks are left out.
+- **Years of operation / date range:** from the first dataset's start to the last dataset's end; file dates (disks, drive and folder exports, art libraries) are left out: copied or stock files say nothing about when the studio worked.
 - **Traceable work:** finished cases whose output and inputs can be linked (block F); bug to fix = resolved bug tickets whose key a commit message names, matched on hashed keys.
 - **Labels:** verified = measured within the stated scope; estimated = calculated from a sample or assumption (method stated); self-reported = told, not measured; unknown = not established (never 0); n/a = not applicable.
 

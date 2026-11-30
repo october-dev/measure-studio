@@ -16,6 +16,8 @@ PY="${PY:-python3}"
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
+# never touch the real home folder: every run (and any init without a folder) uses a temporary one
+export HOME="$WORK/fakehome" USERPROFILE="$WORK/fakehome"; mkdir -p "$HOME"
 S="$HERE/scripts/studio.py"
 EX="$HERE/examples/mossbell/sheet"
 pass() { echo "ok - $1"; }
@@ -434,7 +436,7 @@ for k in ["| Repos | 2 |", "| Commits (distinct) | 1,500 (est.) (upper bound: no
           "| Commits before 2022-11-30 (pre-ChatGPT) | 900 (est.) (upper bound: no commit id lists) |",
           "| Own lines of code | 70,000 |", "| Blueprints / Blueprint nodes | 40 / 2,500 |",
           "| Contributors (people) | 4 (est.) | people merged across repos on hashed identities |",
-          "| Years of operation | 9.7 |", "2015-06-01 to 2025-03-01",
+          "| Years of operation | 9 |", "2016-03-01 to 2025-03-01",
           "| Email | 1 | 2 mailboxes | 9,000 |", "| Chat | 1 | 30 channels | 40,000 |", "| Meetings | none measured | unknown |",
           "| Shared drive or folder export: drive-a | 8,000 | 90.0 |", "| Machine or drive: build-pc | 120,000 | 800.0 |",
           "| repo-b | own_game | unity 2021.3 | git | 50,000 | C# | n/a | n/a | 1,000 | 3 (est.) |",
@@ -610,7 +612,7 @@ grep -q "dashboard.html  (local dashboard file: never sent)" "$WORK/bundle2.log"
 grep -q "progress.json  (local dashboard file: never sent)" "$WORK/bundle2.log"
 pass "dashboard shows the send box with both files once check passes; dashboard and progress are never bundled"
 # a result that changes after the bundle hides the send box; dotfiles in an export folder do not count as measured
-sleep 1; touch "$OUT/code/repo-a/measure.json"
+sleep 1; printf "\n" >> "$OUT/code/repo-a/measure.json"; touch "$OUT"/studio-bundle-*.zip   # newer file time, older content
 mkdir -p "$OUT/exports/hubspot" && printf 'x' > "$OUT/exports/hubspot/.DS_Store"
 "$PY" "$S" dashboard "$OUT" >/dev/null
 "$PY" - "$OUT/dashboard.html" <<'EOF'
@@ -684,19 +686,22 @@ fails "bundle refuses a file with an absolute path" "$PY" "$S" bundle "$OUT"
 G="$WORK/gate"; "$PY" "$S" init "$G" >/dev/null
 mkd() { mkdir -p "$G/code/$1"; printf '%s' "$2" > "$G/code/$1/measure.json"; }
 mkd old '{"tool_version": "0.8.0", "status_reasons": [], "sync": {"status": "fetched"}}'
-mkd nosync '{"tool_version": "0.8.1", "status_reasons": []}'
-mkd wtfail '{"tool_version": "0.8.1", "status_reasons": ["tree_not_primary"], "sync": {"status": "fetched"}}'
-mkd failed '{"tool_version": "0.8.1", "status_reasons": ["sync_failed"], "sync": {"status": "failed"}}'
-mkd good '{"tool_version": "0.8.1", "status_reasons": [], "sync": {"status": "fetched"}, "branches": {"lfs": "git_lfs_missing"}}'
+mkd nosync '{"tool_version": "0.8.4", "status_reasons": []}'
+mkd wtfail '{"tool_version": "0.8.4", "status_reasons": ["tree_not_primary"], "sync": {"status": "fetched"}}'
+mkd failed '{"tool_version": "0.8.4", "status_reasons": ["sync_failed"], "sync": {"status": "failed"}}'
+mkd good '{"tool_version": "0.8.4", "status_reasons": [], "sync": {"status": "fetched"}, "branches": {"lfs": "git_lfs_missing"}}'
+mkd plastic '{"tool_version": "0.8.4", "status_reasons": [], "sync": {"status": "no_remote"}}'
 "$PY" "$S" check "$G" > "$WORK/gate.txt" 2>&1 || true
 for want in "code/old: measured with measure-code 0.8.0" "code/nosync: no sync record" "code/wtfail: the measured branch could not be checked out" \
             "code/failed: could not fetch" "code/good: LFS files"; do
   grep -q "$want" "$WORK/gate.txt" || { echo "FAIL - check did not report: $want"; cat "$WORK/gate.txt"; exit 1; }
 done
-grep -q "ERROR: code/good" "$WORK/gate.txt" && { echo "FAIL - a good 0.8.1 run was refused"; exit 1; }
-echo "ok - check refuses code from measure-code before 0.8.1, unsynced runs and runs on the wrong branch"
+grep -q "ERROR: code/good" "$WORK/gate.txt" && { echo "FAIL - a good 0.8.4 run was refused"; exit 1; }
+grep -q "ERROR: code/plastic" "$WORK/gate.txt" && { echo "FAIL - a repo with no remote (converted from Plastic) was refused"; exit 1; }
+grep -qi "warn.*code/plastic.*no_remote" "$WORK/gate.txt" || { echo "FAIL - a repo with no remote is not warned"; grep plastic "$WORK/gate.txt"; exit 1; }
+echo "ok - check refuses code from measure-code before 0.8.4, unsynced runs and runs on the wrong branch"
 
-# an older result is accepted only with a fresh, matching, complete ok_keep drift.json from drift_check 0.8.3+
+# an older result is accepted only with a fresh, matching, complete ok_keep drift.json from drift_check 0.8.4+
 mkd kept '{"tool_version": "0.7.0", "status_reasons": []}'
 mkd forged '{"tool_version": "0.6.0", "status_reasons": []}'
 mkd broken '{"tool_version": "0.6.0", "status_reasons": []}'
@@ -709,7 +714,7 @@ mkd oldtool '{"tool_version": "0.7.0", "status_reasons": []}'
 import json, sys, hashlib, pathlib, datetime as dt
 g = pathlib.Path(sys.argv[1]) / "code"
 now = dt.datetime.now(dt.timezone.utc)
-def put(lbl, verdict="ok_keep", ver="0.8.3", days=0, sha=None, sync="fetched"):
+def put(lbl, verdict="ok_keep", ver="0.8.4", days=0, sha=None, sync="fetched"):
     m = (g / lbl / "measure.json").read_bytes(); md = json.loads(m)
     d = {"schema": "october.drift/v1", "tool": "drift_check", "tool_version": ver, "verdict": verdict,
          "reasons": [] if verdict == "ok_keep" else ["commits_missing"], "label": md.get("label"), "sync_status": sync,
@@ -721,7 +726,7 @@ def put(lbl, verdict="ok_keep", ver="0.8.3", days=0, sha=None, sync="fetched"):
 put("kept"); put("stale", days=45); put("mism", sha="0" * 64); put("rerun", verdict="rerun"); put("oldtool", ver="0.8.2")
 put("unsynced", sync="skipped")
 m = (g / "forged" / "measure.json").read_bytes()  # the five fields an older gate accepted
-(g / "forged" / "drift.json").write_text(json.dumps({"schema": "october.drift/v1", "tool_version": "0.8.3", "verdict": "ok_keep",
+(g / "forged" / "drift.json").write_text(json.dumps({"schema": "october.drift/v1", "tool_version": "0.8.4", "verdict": "ok_keep",
     "checked_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "previous": {"file_sha256": hashlib.sha256(m).hexdigest()}}))
 (g / "broken" / "drift.json").write_text("[1, 2")
 PYEOF
@@ -733,12 +738,52 @@ done
 grep -q "Traceback" "$WORK/gate2.txt" && { echo "FAIL - check crashed on a malformed drift.json"; exit 1; }
 echo "ok - check accepts an older result only with a fresh, matching, complete ok_keep drift check; forged and malformed ones are refused"
 
-# a later session finds the earlier workspace: a fixed default folder plus a pointer file
+# a later session finds the earlier workspace; several studios on one machine stay apart
 H="$WORK/home"; mkdir -p "$H"
 HOME="$H" USERPROFILE="$H" "$PY" "$S" where >/dev/null 2>&1 && { echo "FAIL - where found a workspace in an empty home"; exit 1; }
-HOME="$H" USERPROFILE="$H" "$PY" "$S" init >/dev/null
-[ -f "$H/studio-assessment/categories.json" ] && [ -f "$H/.studio-assessment-path" ] || { echo "FAIL - init without a folder did not use the default"; exit 1; }
-HOME="$H" USERPROFILE="$H" "$PY" "$S" init "$WORK/elsewhere" >/dev/null
-HOME="$H" USERPROFILE="$H" "$PY" "$S" where | grep -q "$WORK/elsewhere" || { echo "FAIL - where does not follow the pointer"; exit 1; }
-echo "ok - init defaults to ~/studio-assessment and records a pointer; where finds the last workspace"
+HOME="$H" USERPROFILE="$H" "$PY" "$S" init --name Alpha >/dev/null
+[ -f "$H/studio-assessment/categories.json" ] && [ -f "$H/.studio-assessments.json" ] || { echo "FAIL - init without a folder did not use the default"; exit 1; }
+HOME="$H" USERPROFILE="$H" "$PY" "$S" init >/dev/null    # one workspace: a bare init reuses it
+HOME="$H" USERPROFILE="$H" "$PY" "$S" dashboard >/dev/null || { echo "FAIL - dashboard did not default to the only workspace"; exit 1; }
+HOME="$H" USERPROFILE="$H" "$PY" "$S" init "$WORK/elsewhere" --name Beta >/dev/null
+HOME="$H" USERPROFILE="$H" "$PY" "$S" where > "$WORK/where.txt"
+grep -q "Alpha" "$WORK/where.txt" && grep -q "Beta" "$WORK/where.txt" && grep -q "$WORK/elsewhere" "$WORK/where.txt" || { echo "FAIL - where does not list every workspace"; cat "$WORK/where.txt"; exit 1; }
+HOME="$H" USERPROFILE="$H" "$PY" "$S" init >/dev/null 2>&1 && { echo "FAIL - a bare init picked one of two studios"; exit 1; }
+rc=0; HOME="$H" USERPROFILE="$H" "$PY" "$S" check >/dev/null 2>&1 || rc=$?; [ $rc -eq 2 ] || { echo "FAIL - check without a folder did not stop on two workspaces"; exit 1; }
+HOME="$H" USERPROFILE="$H" "$PY" "$S" init --name Alpha | grep -q "$H/studio-assessment" || { echo "FAIL - init --name did not find Alpha"; exit 1; }
+HOME="$H" USERPROFILE="$H" "$PY" "$S" init "$H/studio-assessment" --name Beta >/dev/null 2>&1 && { echo "FAIL - init reused another studio's folder"; exit 1; }
+HOME="$H" USERPROFILE="$H" "$PY" "$S" init --name Gamma | grep -q "studio-assessment-gamma" || { echo "FAIL - a third studio did not get its own folder"; exit 1; }
+echo "ok - workspaces per studio: default folder, registry, where lists all, bare init/check refuse to guess"
+# measured data sources (one measure.json with a sources list) are not shown as exports still to do
+cp -R "$HERE/examples/mossbell/out" "$WORK/exdash"
+"$PY" "$S" dashboard "$WORK/exdash" >/dev/null
+"$PY" - "$WORK/exdash/dashboard.html" <<'EOF'
+import sys
+t = open(sys.argv[1], encoding="utf-8").read()
+for tool in ("Slack", "Jira", "BigQuery", "Google Workspace", "Discord", "GitHub"):
+    assert f"Export {tool}<" not in t and f"Export {tool} " not in t, f"{tool} is measured, not a to-do"
+EOF
+echo "ok - dashboard counts data tools measured through a sources list"
+PYTHONIOENCODING=ascii "$PY" "$S" check "$WORK/exdash" >/dev/null 2>&1 || true
+PYTHONIOENCODING=ascii "$PY" "$S" check "$WORK/exdash" 2>&1 | grep -q "Traceback" && { echo "FAIL - check crashed on an ascii console"; exit 1; }
+echo "ok - an ascii (cp1252-like) console never crashes check"
+printf '{"files": {"Source/x.cpp": "excluded"}}' > "$WORK/exdash/code/settle.json"
+printf '{"themes": ["raw draft"]}' > "$WORK/exdash/code/census-draft.json"
+"$PY" "$S" bundle "$WORK/exdash" --date 2026-01-03 --allow-leaks > "$WORK/b3.log" 2>&1 || true
+"$PY" - "$WORK/exdash" <<'EOF'
+import sys, zipfile, pathlib
+z = zipfile.ZipFile(next(pathlib.Path(sys.argv[1]).glob("studio-bundle-2026-01-03.zip")))
+names = z.namelist()
+assert not any(n.endswith(("settle.json", "census-draft.json")) for n in names), names
+EOF
+echo "ok - settle.json and drafts are never bundled"
+"$PY" - "$S" <<'EOF'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("st", sys.argv[1]); st = importlib.util.module_from_spec(spec); spec.loader.exec_module(st)
+for u in ("bitbucket.org/team/game", "see gitlab.com/a/b for it", "git@github.com:org/repo.git", "build.example.net/org/repo", "https://x.io", "www.studio.com"):
+    assert st.URL_RE.search(u), u
+for t in ("and/or", "client/server split", "v1.2/x", "measure-code 0.8.4/0.8.3", "e.g. a/b"):
+    assert not st.URL_RE.search(t), t
+EOF
+echo "ok - check 8 catches links without a scheme"
 echo "selftest passed ($("$PY" --version 2>&1))"
