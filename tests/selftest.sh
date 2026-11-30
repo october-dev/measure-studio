@@ -96,6 +96,28 @@ pass "count_blueprints.py matches the appendix, compiles, prints TOTAL on an emp
 # --- init
 OUT="$WORK/out"
 "$PY" "$S" init "$OUT" >/dev/null
+"$PY" "$S" dashboard "$OUT" >/dev/null
+"$PY" - "$OUT/dashboard.html" <<'EOF'
+import re, sys
+t = open(sys.argv[1], encoding="utf-8").read()
+assert "What we need from you" in t and "Progress" in t and "What we found" in t
+assert "Send these 2 files" not in t, "no send box before check passes"
+assert "Connect every drive and machine that holds studio data (0 measured so far)" in t
+assert not re.search(r"(?i)hard disk \d|drive \d", t), "drives are never numbered"
+for bad in ("http://", "https://", "<script", "@import", "<link", "src="):
+    assert bad not in t, bad
+EOF
+pass "dashboard renders on a fresh workspace: no send box, abstract drive to-do, no external resources or scripts"
+"$PY" "$S" progress "$OUT" --step 0 --status done --confirm drives >/dev/null
+"$PY" "$S" dashboard "$OUT" >/dev/null
+"$PY" - "$OUT/progress.json" "$OUT/dashboard.html" <<'EOF'
+import json, sys
+p = json.load(open(sys.argv[1]))
+assert p["steps"]["0"] == "done" and "drives" in p["confirmed"], p
+t = open(sys.argv[2], encoding="utf-8").read()
+assert '<li class="done"><b>Connect every drive' in t and '<li class="done"><span>&#10003;</span> 0.' in t
+EOF
+pass "progress records steps and confirmed to-dos, and the dashboard shows them"
 for f in research/01-workforce.md research/02-code.md research/03-production.md research/04-pipeline.md \
          research/05-content.md research/06-comms-business.md assessment-runbook.md categories.json connectors.json \
          systems.json traceable.json .state/commit-salt .state/link-salt; do
@@ -573,6 +595,20 @@ EOF
 grep -q "code/repo-a/measure.json" "$WORK/bundle.log"
 grep -q "secrets.local.env  (secrets file: never sent)" "$WORK/bundle.log"
 pass "bundle includes the manifest, measure.json and commit id lists; excludes .state (salts), raw data, exports and secrets.local.env"
+"$PY" "$S" progress "$OUT" --sheet "$EX/staff-by-year-filled.xlsx" >/dev/null
+"$PY" "$S" dashboard "$OUT" >/dev/null
+"$PY" - "$OUT/dashboard.html" "$HERE/tests/fill_example.py" <<'EOF'
+import re, sys
+t = open(sys.argv[1], encoding="utf-8").read()
+assert "Send these 2 files" in t and "studio-bundle-2026-01-02.zip" in t and "staff-by-year-filled.xlsx" in t, "send box once check passes"
+assert "Export " in t or "measured" in t
+assert not re.search(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", t), "no email addresses"
+assert "http://" not in t and "https://" not in t and "<script" not in t
+EOF
+"$PY" "$S" bundle "$OUT" --date 2026-01-02 >"$WORK/bundle2.log"
+grep -q "dashboard.html  (local dashboard file: never sent)" "$WORK/bundle2.log"
+grep -q "progress.json  (local dashboard file: never sent)" "$WORK/bundle2.log"
+pass "dashboard shows the send box with both files once check passes; dashboard and progress are never bundled"
 
 cp "$OUT/research/04-pipeline.md" "$WORK/04.bak"
 "$PY" -c 'import sys; open(sys.argv[1], "a").write("key for later: xo" + "xp-" + "9876-5432-" + "wxyz" * 4 + "\n")' "$OUT/research/04-pipeline.md"

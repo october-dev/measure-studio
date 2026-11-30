@@ -10,6 +10,8 @@ Subcommands:
   manifest <out>                 write studio-data-assessment.md: the manifest of SKILL.md section 6 (blocks A-H),
                                  counting definitions, the next inputs, and a totals-only appendix (alias: summary)
   bundle <out>                   zip the outputs that are safe to send into studio-bundle-<date>.zip
+  dashboard <out> [--open]       write dashboard.html (stays local): progress, what we need from the user, what was found
+  progress <out> [--step N --status done|running] [--confirm TODO_ID] [--sheet PATH]   update progress.json for the dashboard
 """
 import argparse
 import csv
@@ -2741,6 +2743,9 @@ def bundle_candidates(out):
             continue
         if p.name.startswith("studio-bundle-") and p.suffix == ".zip":
             continue
+        if p.name in (DASHBOARD_FILE, PROGRESS_FILE):
+            skipped.append((rel, "local dashboard file: never sent"))
+            continue
         if p.name == SECRETS_FILE or p.name.endswith((".env", ".env.example")) or p.name.startswith(".env"):
             skipped.append((rel, "secrets file: never sent"))
             continue
@@ -2802,6 +2807,280 @@ def cmd_bundle(a):
     print("send this zip plus the filled staff sheet")
 
 
+# ---------------------------------------------------------------- progress and the local dashboard
+
+RUN_STEPS = [
+    (0, "Update the skills and find every repo"),
+    (1, "Set up the workspace"),
+    (2, "Staff sheet"),
+    (3, "Machines and drives"),
+    (4, "Code"),
+    (5, "Data exports and connectors"),
+    (6, "Art, audio and engine content"),
+    (7, "Connectors check and categories"),
+    (8, "Check"),
+    (9, "Manifest"),
+    (10, "Bundle"),
+]
+PROGRESS_FILE = "progress.json"
+DASHBOARD_FILE = "dashboard.html"
+EXPORT_HOWTO = {
+    "figma": "In each team, open every file you own and use File > Save local copy (.fig); or ask an admin for a bulk export.",
+    "canva": "In Canva, select designs in Projects and download them (PDF or PNG); teams can bulk-download from the Projects view.",
+    "notion": "Settings > Workspace > Export all workspace content (Markdown & CSV, include subpages and files).",
+    "slack": "Workspace settings > Import/Export Data > Export (an owner or admin can export public channels; Business+ can export all).",
+    "discord": "Use a server export tool you trust, or Settings > Privacy > Request all of my data for your own messages.",
+    "jira": "Settings > System > Backup manager > Create backup for cloud (with attachments), then download it.",
+    "confluence": "Settings > Backup and restore > Create backup (include attachments), then download it.",
+    "trello": "Board menu > More > Print, export and share > Export as JSON, for each board (or an admin workspace export).",
+    "clickup": "Settings > Workspace > Export (CSV of tasks); download docs from each Doc's menu.",
+    "google drive": "Google Takeout (takeout.google.com): pick Drive, then download the archive.",
+    "google workspace": "Admin console > Data > Data export: export all users' data (an admin needs to start it).",
+    "gmail": "Google Takeout: pick Mail; you get an .mbox file per account.",
+    "microsoft 365": "Purview / eDiscovery export for mail (PST) and OneDrive/SharePoint, or ask your admin.",
+    "miro": "Board menu > Export (PDF or image) for each board; Enterprise admins can export all boards.",
+    "asana": "Project menu > Export/Print > JSON or CSV, for each project (admins can export the organisation).",
+    "linear": "Settings > Workspace > Import/Export > Export to CSV.",
+    "github issues": "Use the gh CLI or the repository's Settings > Export (or the migration API) to download issues and pull requests.",
+    "gitlab issues": "Project > Settings > General > Export project, then download the archive.",
+    "google play console": "Download reports > Statistics: copy the Cloud Storage URI and give it to the agent (it can copy the reports read-only).",
+    "play console": "Download reports > Statistics: copy the Cloud Storage URI and give it to the agent (it can copy the reports read-only).",
+    "app store connect": "Sales and Trends / App Analytics: export reports for each app, or create a read-only API key for the agent.",
+    "steam": "Steamworks > Sales and activation reports and Wishlist reports: download the CSVs.",
+    "firebase": "Link Analytics to BigQuery, or export Firestore/Realtime Database from the console; give the agent read-only access.",
+    "mixpanel": "Project settings > Export, or a read-only service account for the agent (raw event export API).",
+    "google analytics": "Link GA4 to BigQuery, or export reports from Explore; give the agent read-only (Viewer) access.",
+    "ga4": "Link GA4 to BigQuery, or export reports from Explore; give the agent read-only (Viewer) access.",
+    "sentry": "Settings > Data export, or a read-only auth token for the agent.",
+    "unity analytics": "Unity Dashboard > Analytics > Data Explorer export, or raw data export if enabled.",
+    "perforce": "Give the agent a read-only login to the server; it counts changelists without downloading files.",
+}
+EXPORT_FALLBACK = "Use the tool's export or admin download; ask the agent if you're unsure."
+
+
+def slug(name):
+    return re.sub(r"[^a-z0-9]+", "-", str(name).lower()).strip("-") or "tool"
+
+
+def load_progress(out):
+    p = out / PROGRESS_FILE
+    try:
+        d = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError, UnicodeDecodeError):
+        d = {}
+    d.setdefault("steps", {})
+    d.setdefault("confirmed", [])
+    return d
+
+
+def cmd_progress(a):
+    out = Path(a.out)
+    if not out.is_dir():
+        die(f"{out} is not a folder")
+    d = load_progress(out)
+    if a.step is not None:
+        if a.step not in [n for n, _ in RUN_STEPS]:
+            die("--step must be 0 to 10")
+        d["steps"][str(a.step)] = a.status or "done"
+    for t in a.confirm or []:
+        if t not in d["confirmed"]:
+            d["confirmed"].append(t)
+    if a.sheet:
+        d["sheet_path"] = str(Path(a.sheet).expanduser().resolve())
+    write_json(out / PROGRESS_FILE, d)
+    print(f"updated {out / PROGRESS_FILE}")
+
+
+def _check_passes(out):
+    import contextlib
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            cmd_check(argparse.Namespace(out=str(out)))
+        return True
+    except SystemExit as e:
+        return e.code in (0, None)
+    except Exception:
+        return False
+
+
+def _nonempty_dir(p):
+    try:
+        return p.is_dir() and any(x.is_file() for x in p.rglob("*"))
+    except OSError:
+        return False
+
+
+def dashboard_state(out):
+    prog = load_progress(out)
+    m = load_measures(out)
+    tools_doc = {}
+    try:
+        tools_doc = json.loads((out / "tools.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError, UnicodeDecodeError):
+        pass
+    staff = None
+    try:
+        staff = json.loads((out / "staff.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError, UnicodeDecodeError):
+        pass
+    cats = {}
+    try:
+        cats = json.loads((out / "categories.json").read_text(encoding="utf-8")).get("categories", {})
+    except (OSError, ValueError, UnicodeDecodeError):
+        pass
+    bundles = sorted(out.glob("studio-bundle-*.zip"))
+    passes = _check_passes(out) if (out / "categories.json").exists() else False
+    auto = {
+        1: (out / "categories.json").exists(),
+        2: staff is not None,
+        3: bool(m["disk"]),
+        4: bool(m["code"]),
+        5: bool(m["data"]),
+        6: bool(m["art"]),
+        7: bool(cats) and all((c or {}).get("status") for c in cats.values()),
+        8: passes,
+        9: (out / "studio-data-assessment.md").exists(),
+        10: bool(bundles),
+    }
+    steps = []
+    for n, title in RUN_STEPS:
+        st = prog["steps"].get(str(n))
+        if st not in ("done", "running"):
+            st = "done" if auto.get(n) else "waiting"
+        if n == 8 and not passes and st == "done":
+            st = "running"
+        steps.append((n, title, st))
+    data_text = " ".join(json.dumps(d, ensure_ascii=False).lower() for _, d in m["data"])
+    tools = [t for t in (tools_doc.get("tools") or []) if isinstance(t, dict)]
+    found_tools = {"measured": 0, "waiting": 0, "not_used": 0, "unknown": 0}
+    export_todo = []
+    for t in tools:
+        u = t.get("used")
+        if u == "no":
+            found_tools["not_used"] += 1
+            continue
+        if u != "yes":
+            found_tools["unknown"] += 1
+            continue
+        name = str(t.get("tool") or "")
+        sl = slug(name)
+        covered = _nonempty_dir(out / "exports" / sl) or any(
+            part and part in data_text for part in (x.strip().lower() for x in name.split("/")))
+        if covered:
+            found_tools["measured"] += 1
+        else:
+            found_tools["waiting"] += 1
+            export_todo.append(name)
+    todos = []
+    conf = set(prog["confirmed"])
+
+    def add(tid, title, how, done=False):
+        todos.append({"id": tid, "title": title, "how": how, "done": done or tid in conf})
+    sheet_path = prog.get("sheet_path")
+    if staff is None:
+        add("sheet", "Fill in the studio sheet",
+            "Open the sheet, go through each tab: staff per year as numbers (no names), the tools you used, projects "
+            "and studio facts. Tell the agent when you're done.")
+    else:
+        ok = (staff.get("validation") or {}).get("ok", True)
+        add("sheet", "Fill in the studio sheet" + ("" if ok else " (the agent found problems to fix)"),
+            "Read in. If you change it, tell the agent to read it again.", done=ok)
+    add("drives", f"Connect every drive and machine that holds studio data ({len(m['disk'])} measured so far)",
+        "External disks, backup drives, NAS shares, old laptops. Plug them in or tell the agent where they are; "
+        "it measures each one read-only. Tell the agent when there are no more.")
+    code_docs = [d for _, d in m["code"]]
+    sync_bad = sum(1 for d in code_docs if (d.get("sync") or {}).get("status") in ("failed", "partly_fetched"))
+    add("git", "Sign in to every place your code is hosted" + (f" ({sync_bad} repos could not be reached)" if sync_bad else ""),
+        "GitHub: gh auth login. GitLab: glab auth login. Azure DevOps: az login. Others: make sure git over SSH works. "
+        "Read access is enough.", done=bool(code_docs) and not sync_bad)
+    unsettled = sum(1 for d in code_docs if any((_dig(d, "own_code.unsettled") or {}).values()))
+    if unsettled:
+        add("settle", f"Answer own-code questions for {unsettled} repos",
+            "The agent will ask whether some folders, plugins or files are yours or third-party. Answer in the chat.")
+    if code_docs and not any((d.get("commit_buckets") or {}).get("ai_from") for d in code_docs):
+        add("ai-from", "Tell the agent roughly when your team started using AI tools heavily",
+            "A month and year is enough. If never, say so.")
+    for name in export_todo:
+        tid = "export-" + slug(name)
+        add(tid, f"Export {name}", EXPORT_HOWTO.get(name.lower().strip(), EXPORT_HOWTO.get(name.split(" (")[0].lower().strip(), EXPORT_FALLBACK))
+            + f" Put the files in exports/{slug(name)}/ inside the assessment folder.")
+    ns = tools_doc.get("not_sure") or []
+    if ns:
+        add("not-sure", f"Answer about {len(ns)} tools marked 'Not sure'",
+            "The agent will ask about each one in the chat: used or not, and where the data is.")
+    found = {"Repositories": len(m["code"]), "Machines and drives": len(m["disk"]), "Data sources": len(m["data"]),
+             "Art and content folders": len(m["art"])}
+    send = None
+    if passes and bundles:
+        send = {"bundle": str(bundles[-1].resolve()), "sheet": sheet_path}
+    return {"steps": steps, "todos": todos, "found": found, "tools": found_tools, "send": send,
+            "sheet_path": sheet_path, "passes": passes}
+
+
+def render_dashboard(st, when):
+    e = html.escape
+
+    def link(p):
+        return f'<a href="{e(Path(p).as_uri())}">{e(Path(p).name)}</a>' if p else "<em>tell the agent where it is</em>"
+    mark = {"done": "&#10003;", "running": "&#8230;", "waiting": "&#9675;"}
+    rows = "".join(f'<li class="{s}"><span>{mark[s]}</span> {n}. {e(t)} <small>{s.replace("waiting", "to do")}</small></li>'
+                   for n, t, s in st["steps"])
+    open_todos = [t for t in st["todos"] if not t["done"]]
+    td = "".join(f'<li class="{"done" if t["done"] else ""}"><b>{e(t["title"])}</b><br><small>{e(t["how"])}</small></li>'
+                 for t in open_todos + [t for t in st["todos"] if t["done"]]) or "<li>Nothing right now.</li>"
+    fd = "".join(f"<tr><td>{e(k)}</td><td>{v}</td></tr>" for k, v in st["found"].items())
+    tl = st["tools"]
+    fd += (f"<tr><td>Tools</td><td>{tl['measured']} measured &middot; {tl['waiting']} waiting on you &middot; "
+           f"{tl['not_used']} not used &middot; {tl['unknown']} unknown</td></tr>")
+    sheet = f"<p>Studio sheet: {link(st['sheet_path'])}</p>" if st["sheet_path"] else ""
+    send = ""
+    if st["send"]:
+        send = (f'<section class="send"><h2>Send these 2 files</h2><ol><li>{link(st["send"]["bundle"])}</li>'
+                f'<li>{link(st["send"]["sheet"])}</li></ol><small>Counts only: no code, files, names or keys.</small></section>')
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Studio data assessment</title><style>
+:root{{color-scheme:light dark;--fg:#1d1d1f;--bg:#fff;--mut:#6e6e73;--line:#e5e5ea;--ok:#1a7f37;--acc:#0a66c2}}
+@media (prefers-color-scheme:dark){{:root{{--fg:#f2f2f7;--bg:#1c1c1e;--mut:#a1a1a6;--line:#3a3a3c;--ok:#4ac26b;--acc:#5aa9ff}}}}
+body{{font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg);max-width:720px;margin:2rem auto;padding:0 1rem}}
+h1{{font-size:1.4rem;margin:0}}h2{{font-size:1.05rem;margin:1.6rem 0 .4rem}}small,.mut{{color:var(--mut)}}
+ul{{list-style:none;padding:0;margin:0}}li{{padding:.45rem 0;border-bottom:1px solid var(--line)}}
+li.done{{color:var(--mut)}}li.done b{{text-decoration:line-through}}li span{{display:inline-block;width:1.2em}}
+li.done span{{color:var(--ok)}}li.running span{{color:var(--acc)}}table{{border-collapse:collapse;width:100%}}
+td{{padding:.35rem 0;border-bottom:1px solid var(--line)}}td+td{{text-align:right}}a{{color:var(--acc)}}
+.send{{border:2px solid var(--ok);border-radius:10px;padding:.2rem 1rem 1rem;margin-top:1.6rem}}
+</style></head><body>
+<h1>Studio data assessment</h1><p class="mut">Updated {e(when)}. The agent refreshes this page after each step; reload to see changes.</p>
+{send}<h2>What we need from you</h2><ul>{td}</ul>{sheet}
+<h2>Progress</h2><ul>{rows}</ul>
+<h2>What we found</h2><table>{fd}</table>
+<p class="mut">This page stays on your computer. Only the bundle zip and the sheet are ever sent.</p>
+</body></html>
+"""
+
+
+def cmd_dashboard(a):
+    out = Path(a.out)
+    if not out.is_dir():
+        die(f"{out} is not a folder")
+    st = dashboard_state(out)
+    text = render_dashboard(st, now_local())
+    probs = []
+    if EMAIL_RE.search(text):
+        probs.append("an email address")
+    what = find_secret(text)
+    if what:
+        probs.append(what)
+    if probs:
+        die("dashboard not written: it would contain " + ", ".join(probs) + "; fix the source file the agent names")
+    path = out / DASHBOARD_FILE
+    path.write_text(text, encoding="utf-8")
+    print(f"wrote {path}")
+    if a.open:
+        import webbrowser
+        webbrowser.open(path.resolve().as_uri())
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="studio.py", description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -2828,6 +3107,17 @@ def main(argv=None):
     p.add_argument("--allow-leaks", action="store_true",
                    help="write the zip even if emails or paths were found (never overrides a secret)")
     p.set_defaults(fn=cmd_bundle)
+    p = sub.add_parser("dashboard", help="write dashboard.html: progress, what we need from you, what was found (stays local)")
+    p.add_argument("out")
+    p.add_argument("--open", action="store_true", help="open it in the browser")
+    p.set_defaults(fn=cmd_dashboard)
+    p = sub.add_parser("progress", help="record a step's status or a confirmed to-do for the dashboard")
+    p.add_argument("out")
+    p.add_argument("--step", type=int)
+    p.add_argument("--status", choices=["done", "running"])
+    p.add_argument("--confirm", action="append", metavar="TODO_ID")
+    p.add_argument("--sheet", help="where the filled studio sheet is, for the dashboard's link")
+    p.set_defaults(fn=cmd_progress)
     a = ap.parse_args(argv)
     a.fn(a)
 
