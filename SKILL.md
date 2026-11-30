@@ -385,6 +385,16 @@ If you were told to install master-valuate: it isn't needed for a studio run. Sk
 
 If a sibling is missing, say so, mark the categories it would have measured `unknown`, and carry on. Never invent its numbers. Follow each sibling's own SKILL.md for its flags and privacy rules.
 
+### Already ran an older version?
+
+If code was measured with measure-code before 0.8.1, don't re-run everything. Update the skills (step 0), then for each
+repo already measured run `python3 <measure-code>/scripts/drift_check.py <repo> --previous <out>/code/<label>/measure.json
+--commit-salt-file <out>/.state/commit-salt` (or `--url <git url>` instead of `<repo>` when there is no local copy), and
+`drift_check.py --table <out>` for the table (`drift-table.md`, `.csv`). Re-run measure-code (step 4, same label and
+salts) only on the `rerun` rows; fix access and check again for `check_failed`. `studio.py check` accepts an older
+result only when an `ok_keep` drift.json from drift_check 0.8.2 or later, at most 30 days old, matches it. Send the
+table with the bundle.
+
 ### Run order
 
 Every sibling skill runs in **full mode** by default. Use a sibling's simple (sampled) mode only when the user explicitly asks for a quick look, for example "run in simple mode first".

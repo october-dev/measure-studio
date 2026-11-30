@@ -602,4 +602,29 @@ done
 grep -q "ERROR: code/good" "$WORK/gate.txt" && { echo "FAIL - a good 0.8.1 run was refused"; exit 1; }
 echo "ok - check refuses code from measure-code before 0.8.1, unsynced runs and runs on the wrong branch"
 
+# an older result is accepted only with a fresh, matching ok_keep drift.json from drift_check 0.8.2+
+mkd kept '{"tool_version": "0.7.0", "status_reasons": []}'
+mkd stale '{"tool_version": "0.7.0", "status_reasons": []}'
+mkd mism '{"tool_version": "0.7.0", "status_reasons": []}'
+mkd rerun '{"tool_version": "0.7.0", "status_reasons": []}'
+mkd oldtool '{"tool_version": "0.7.0", "status_reasons": []}'
+"$PY" - "$G" <<'PYEOF'
+import json, sys, hashlib, pathlib, datetime as dt
+g = pathlib.Path(sys.argv[1]) / "code"
+now = dt.datetime.now(dt.timezone.utc)
+def put(lbl, verdict="ok_keep", ver="0.8.2", days=0, sha=None):
+    m = (g / lbl / "measure.json").read_bytes()
+    d = {"schema": "october.drift/v1", "tool": "drift_check", "tool_version": ver, "verdict": verdict,
+         "checked_at": (now - dt.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+         "previous": {"file_sha256": sha or hashlib.sha256(m).hexdigest()}}
+    (g / lbl / "drift.json").write_text(json.dumps(d))
+put("kept"); put("stale", days=45); put("mism", sha="0" * 64); put("rerun", verdict="rerun"); put("oldtool", ver="0.8.1")
+PYEOF
+"$PY" "$S" check "$G" > "$WORK/gate2.txt" 2>&1 || true
+grep -q "ERROR: code/kept" "$WORK/gate2.txt" && { echo "FAIL - an ok_keep drift check was not accepted"; cat "$WORK/gate2.txt"; exit 1; }
+for l in stale mism rerun oldtool; do
+  grep -q "ERROR: code/$l: measured with measure-code 0.7.0" "$WORK/gate2.txt" || { echo "FAIL - $l drift was accepted"; cat "$WORK/gate2.txt"; exit 1; }
+done
+echo "ok - check accepts an older result only with a fresh, matching ok_keep drift check"
+
 echo "selftest passed ($("$PY" --version 2>&1))"

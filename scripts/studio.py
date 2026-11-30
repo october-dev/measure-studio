@@ -1015,6 +1015,23 @@ def output_files(out):
             yield Path(root) / f
 
 
+def drift_ok(mj):
+    """True when a drift.json beside an older measure.json says ok_keep, was made by drift_check 0.8.2 or later in the
+    last 30 days, and matches this measure.json file byte for byte."""
+    import hashlib
+    dj = mj.parent / "drift.json"
+    try:
+        d = json.loads(dj.read_text(encoding="utf-8"))
+        ver = tuple(int(x) for x in re.findall(r"\d+", str(d.get("tool_version") or "0"))[:3])
+        when = dt.datetime.strptime(d.get("checked_at") or "", "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
+        same = (d.get("previous") or {}).get("file_sha256") == hashlib.sha256(mj.read_bytes()).hexdigest()
+    except (OSError, ValueError):
+        return False
+    age = dt.datetime.now(dt.timezone.utc) - when
+    return (d.get("schema") == "october.drift/v1" and d.get("verdict") == "ok_keep" and ver >= (0, 8, 2) and same
+            and dt.timedelta(0) <= age <= dt.timedelta(days=30))
+
+
 def cmd_check(a):
     out = Path(a.out)
     if not out.is_dir():
@@ -1042,6 +1059,8 @@ def cmd_check(a):
             warnings.append(f"code/{lbl}: no measure-code version recorded; make sure it was measured with 0.8.1 or later")
             continue
         ver = tuple(int(x) for x in re.findall(r"\d+", str(d.get("tool_version") or "0"))[:3])
+        if ver < (0, 8, 1) and drift_ok(mj):
+            continue  # an older result that drift_check confirmed is still right
         if ver < (0, 8, 1):
             errors.append(f"code/{lbl}: measured with measure-code {d.get('tool_version')}, which may have missed branches, "
                           "commits not yet pulled or the right branch, or double counted ported changes; update it "
