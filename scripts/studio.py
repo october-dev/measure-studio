@@ -188,7 +188,14 @@ People Outsourced Notes Evidence Tool Tools Prototype Shipped Live Cancelled Jam
 Jira Confluence Notion Slack Discord Zoom Outlook Perforce Jenkins Team City Sentry Backtrace Wwise Fmod
 Blender Maya Photoshop Substance Houdini Painter Designer Mobile Console Switch Windows Mac Linux Android
 Ios North South East West New York London Berlin Paris India United States Kingdom Canada Xbox Series
-PlayStation Edition Pro""".split())
+PlayStation Edition Pro
+Adobe After Effects Premiere Illustrator Lightroom Audition Animate Creative Acrobat Figma Canva Miro Trello Asana Linear
+Monday Hub Spot Zendesk Freshdesk Intercom Help Scout Customer Support Success Sales Marketing Community Manager Managers
+Lead Leads Art Director Producer Producers Quality Assurance Project Product Engineering Engineer Engineers Developer
+Developers Artist Artists Technical Level Sound Audio Video Editing Front Back End Office Operations Finance Legal
+Recruiting Talent Data Science Research User Experience Interface Visual Narrative Writer Writers Localisation
+Localization Testing Tester Testers Release Community Social Media Account Accounts Admin Desk Chat Sheet Calendar
+Meet Forms Gmail Workplace Business Enterprise Free Paid Plan Plans Server Servers Database Databases Backup Backups""".split())
 
 TEXT_EXT = {".md", ".json", ".txt", ".csv"}
 
@@ -328,8 +335,34 @@ Every number carries a label (verified / estimated / self_reported / unknown / n
 """
 
 
+DEFAULT_OUT = Path.home() / "studio-assessment"          # ~/studio-assessment, %USERPROFILE%\\studio-assessment
+POINTER_FILE = Path.home() / ".studio-assessment-path"   # where the last workspace is, so a later session finds it
+
+
+def find_workspace():
+    """The earlier assessment folder: the pointer file, else the default folder, else None."""
+    try:
+        p = Path(POINTER_FILE.read_text(encoding="utf-8").strip())
+        if p.is_dir():
+            return p
+    except OSError:
+        pass
+    return DEFAULT_OUT if DEFAULT_OUT.is_dir() else None
+
+
+def cmd_where(a):
+    w = find_workspace()
+    if not w:
+        print(f"no earlier assessment found; start one with: studio.py init  (creates {DEFAULT_OUT})")
+        sys.exit(1)
+    codes = len(list((w / "code").glob("*/measure.json"))) if (w / "code").is_dir() else 0
+    print(f"{w}  ({codes} code results; salts in .state/)")
+
+
 def cmd_init(a):
-    out = Path(a.out)
+    out = Path(a.out).expanduser() if a.out else DEFAULT_OUT
+    if not a.out and find_workspace():
+        out = find_workspace()  # reuse the earlier workspace and its salts
     stamp = now_local()
     created, kept = [], []
 
@@ -421,6 +454,10 @@ Resume from this file on later runs. Newest version first.
     for r in kept:
         print("kept     " + r + " (exists; --force overwrites)")
     print(f"workspace ready: {out}")
+    try:
+        POINTER_FILE.write_text(str(out.resolve()) + "\n", encoding="utf-8")
+    except OSError:
+        pass
 
 
 # ---------------------------------------------------------------- xlsx reading (stdlib)
@@ -1017,21 +1054,49 @@ def output_files(out):
             yield Path(root) / f
 
 
-def drift_ok(mj):
-    """True when a drift.json beside an older measure.json says ok_keep, was made by drift_check 0.8.2 or later in the
-    last 30 days, and matches this measure.json file byte for byte."""
+def drift_status(mj, md=None):
+    """(ok, why) for a drift.json beside an older measure.json. It is accepted only when drift_check 0.8.3 or later
+    wrote it in the last 30 days after a successful sync, said ok_keep with no reasons, verified the earlier file's
+    payload digest, and its label, commit count and file hash all match this measure.json. Anything else, a malformed
+    file included, is refused (never a crash)."""
     import hashlib
     dj = mj.parent / "drift.json"
+    if not dj.exists():
+        return False, "no drift check"
     try:
         d = json.loads(dj.read_text(encoding="utf-8"))
+        md = md if md is not None else json.loads(mj.read_text(encoding="utf-8"))
+        if not isinstance(d, dict) or not isinstance(md, dict):
+            return False, "drift.json is malformed"
+        pv, nw = d.get("previous"), d.get("now")
+        if not isinstance(pv, dict) or not isinstance(nw, dict):
+            return False, "drift.json is incomplete"
         ver = tuple(int(x) for x in re.findall(r"\d+", str(d.get("tool_version") or "0"))[:3])
-        when = dt.datetime.strptime(d.get("checked_at") or "", "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
-        same = (d.get("previous") or {}).get("file_sha256") == hashlib.sha256(mj.read_bytes()).hexdigest()
-    except (OSError, ValueError):
-        return False
+        when = dt.datetime.strptime(str(d.get("checked_at") or ""), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
+        same = pv.get("file_sha256") == hashlib.sha256(mj.read_bytes()).hexdigest()
+    except (OSError, ValueError, TypeError):
+        return False, "drift.json is malformed"
     age = dt.datetime.now(dt.timezone.utc) - when
-    return (d.get("schema") == "october.drift/v1" and d.get("verdict") == "ok_keep" and ver >= (0, 8, 2) and same
-            and dt.timedelta(0) <= age <= dt.timedelta(days=30))
+    git_ = md.get("git") if isinstance(md.get("git"), dict) else {}
+    checks = [
+        (d.get("schema") == "october.drift/v1" and d.get("tool") == "drift_check", "not a drift_check file"),
+        (ver >= (0, 8, 3), f"made by drift_check {d.get('tool_version')}; 0.8.3 or later is needed"),
+        (d.get("verdict") == "ok_keep" and d.get("reasons") == [], f"verdict {d.get('verdict')}"),
+        (d.get("sync_status") in ("fetched", "no_remote"), "the check did not sync with the remote"),
+        (isinstance(nw.get("commits_all_branches"), int), "drift.json has no current counts"),
+        (pv.get("payload_verified") is True, "the earlier result's payload digest was not verified"),
+        (same, "drift.json belongs to a different or changed measure.json"),
+        (pv.get("commits") == git_.get("commits") and d.get("label") == md.get("label"), "label or commit count differ"),
+        (dt.timedelta(0) <= age <= dt.timedelta(days=30), "older than 30 days (or dated in the future)"),
+    ]
+    for ok, why in checks:
+        if not ok:
+            return False, why
+    return True, "ok_keep"
+
+
+def drift_ok(mj):
+    return drift_status(mj)[0]
 
 
 def cmd_check(a):
@@ -1050,23 +1115,24 @@ def cmd_check(a):
 
     # code: every repo measured with measure-code 0.8.1+ (synced with its own remote, every branch counted, the right branch)
     for mj in sorted((out / "code").glob("*/measure.json")) if (out / "code").is_dir() else []:
+        lbl = mj.parent.name
         try:
             d = json.loads(mj.read_text(encoding="utf-8"))
-        except (ValueError, UnicodeDecodeError):
+            assert isinstance(d, dict)
+        except (ValueError, UnicodeDecodeError, AssertionError, OSError):
+            errors.append(f"code/{lbl}: measure.json cannot be read; re-run this repo")
             continue
-        lbl = mj.parent.name
         if "not_a_git_repository" in (d.get("status_reasons") or []):
             continue
-        if not d.get("tool_version"):
-            warnings.append(f"code/{lbl}: no measure-code version recorded; make sure it was measured with 0.8.1 or later")
-            continue
         ver = tuple(int(x) for x in re.findall(r"\d+", str(d.get("tool_version") or "0"))[:3])
-        if ver < (0, 8, 1) and drift_ok(mj):
-            continue  # an older result that drift_check confirmed is still right
         if ver < (0, 8, 1):
-            errors.append(f"code/{lbl}: measured with measure-code {d.get('tool_version')}, which may have missed branches, "
-                          "commits not yet pulled or the right branch, or double counted ported changes; update it "
-                          "(git -C <skills>/measure-code pull) and re-run this repo")
+            ok_, why_ = drift_status(mj, d)
+            if ok_:
+                continue  # an older result that drift_check confirmed is still right
+            errors.append(f"code/{lbl}: measured with measure-code {d.get('tool_version') or 'unknown'}, which may have "
+                          "missed branches, commits not yet pulled or the right branch, or double counted ported changes, "
+                          f"and no valid drift check keeps it ({why_}); run drift_check, or re-run this repo with the "
+                          "updated measure-code")
             continue
         sy = (d.get("sync") or {}).get("status")
         reasons_ = d.get("status_reasons") or []
@@ -2746,6 +2812,23 @@ def bundle_candidates(out):
         if p.name in (DASHBOARD_FILE, PROGRESS_FILE):
             skipped.append((rel, "local dashboard file: never sent"))
             continue
+        if p.name == "drift.json":
+            import hashlib
+            mj = p.parent / "measure.json"
+            try:
+                prev = (json.loads(p.read_text(encoding="utf-8")).get("previous") or {}).get("file_sha256")
+                cur = hashlib.sha256(mj.read_bytes()).hexdigest() if mj.exists() else None
+            except (OSError, ValueError, AttributeError):
+                prev, cur = None, "x"
+            if prev != cur:
+                skipped.append((rel, "drift check of an earlier result that was re-measured since"))
+                continue
+        if p.name in ("drift-table.md", "drift-table.csv"):
+            newest = max([x.stat().st_mtime for x in out.glob("code/*/drift.json")] +
+                         [x.stat().st_mtime for x in out.glob("code/*/measure.json")] + [0])
+            if p.stat().st_mtime < newest:
+                skipped.append((rel, "drift table older than the results: rebuild it with drift_check.py --table"))
+                continue
         if p.name == SECRETS_FILE or p.name.endswith((".env", ".env.example")) or p.name.startswith(".env"):
             skipped.append((rel, "secrets file: never sent"))
             continue
@@ -2957,22 +3040,49 @@ def cmd_progress(a):
     print(f"updated {out / PROGRESS_FILE}")
 
 
-def _check_passes(out):
+def _check_report(out):
+    """(passes, error lines) of `check`, without printing."""
     import contextlib
     buf = io.StringIO()
+    ok = False
     try:
         with contextlib.redirect_stdout(buf):
             cmd_check(argparse.Namespace(out=str(out)))
-        return True
+        ok = True
     except SystemExit as e:
-        return e.code in (0, None)
+        ok = e.code in (0, None)
     except Exception:
-        return False
+        ok = False
+    errs = [ln[len("ERROR: "):] for ln in buf.getvalue().splitlines() if ln.startswith("ERROR: ")]
+    return ok, errs
+
+
+def _check_passes(out):
+    return _check_report(out)[0]
 
 
 def _nonempty_dir(p):
+    """A folder holding at least one real file (dotfiles such as .DS_Store and empty files do not count)."""
     try:
-        return p.is_dir() and any(x.is_file() for x in p.rglob("*"))
+        return p.is_dir() and any(x.is_file() and not any(part.startswith(".") for part in x.relative_to(p).parts)
+                                  and x.stat().st_size > 0 for x in p.rglob("*"))
+    except OSError:
+        return False
+
+
+CODE_HOSTS = {"github", "gitlab", "bitbucket", "azure-devops", "azure-repos", "gitea", "codeberg", "git", "perforce",
+              "helix-core", "plastic-scm", "unity-version-control", "svn", "subversion"}
+SOURCE_ALIASES = {"gmail": "mbox", "outlook": "mbox", "email": "mbox", "google-drive": "files", "dropbox": "files",
+                  "onedrive": "files", "box": "files", "sharepoint": "files", "mysql": "sql", "postgresql": "sql",
+                  "postgres": "sql", "google-bigquery": "bigquery", "microsoft-teams": "teams"}
+
+
+def _bundle_fresh(out, bundle):
+    """The bundle is newer than every file it would hold now (so it reflects the current results)."""
+    try:
+        bt = bundle.stat().st_mtime
+        picked, _ = bundle_candidates(out)
+        return all((out / rel).stat().st_mtime <= bt for rel in picked)
     except OSError:
         return False
 
@@ -2995,29 +3105,39 @@ def dashboard_state(out):
         cats = json.loads((out / "categories.json").read_text(encoding="utf-8")).get("categories", {})
     except (OSError, ValueError, UnicodeDecodeError):
         pass
-    bundles = sorted(out.glob("studio-bundle-*.zip"))
-    passes = _check_passes(out) if (out / "categories.json").exists() else False
+    bundles = sorted(out.glob("studio-bundle-*.zip"), key=lambda p: p.stat().st_mtime)
+    passes, errs = _check_report(out) if (out / "categories.json").exists() else (False, [])
+    fresh = bool(bundles) and _bundle_fresh(out, bundles[-1])
+    conf0 = set(prog["confirmed"])
+    kind_ok = lambda k: not any(e_.startswith(k + "/") for e_ in errs)
+    manifest = out / "studio-data-assessment.md"
     auto = {
         1: (out / "categories.json").exists(),
-        2: staff is not None,
-        3: bool(m["disk"]),
-        4: bool(m["code"]),
-        5: bool(m["data"]),
-        6: bool(m["art"]),
+        2: staff is not None and (staff.get("validation") or {}).get("ok", True),
+        3: bool(m["disk"]) and "drives" in conf0,           # the user said there are no more drives
+        4: bool(m["code"]) and kind_ok("code"),              # every repo passes the code checks
+        5: bool(m["data"]) and kind_ok("data"),
+        6: bool(m["art"]) and kind_ok("art"),
         7: bool(cats) and all((c or {}).get("status") for c in cats.values()),
         8: passes,
-        9: (out / "studio-data-assessment.md").exists(),
-        10: bool(bundles),
+        9: manifest.exists() and passes,
+        10: fresh and passes,
     }
     steps = []
     for n, title in RUN_STEPS:
         st = prog["steps"].get(str(n))
-        if st not in ("done", "running"):
-            st = "done" if auto.get(n) else "waiting"
-        if n == 8 and not passes and st == "done":
-            st = "running"
+        if n in auto and n != 0:
+            # a step the files can judge is done only when its own check passes, whatever was recorded
+            st = "done" if auto[n] else ("running" if st in ("done", "running") else "waiting")
+        elif st not in ("done", "running"):
+            st = "waiting"
         steps.append((n, title, st))
-    data_text = " ".join(json.dumps(d, ensure_ascii=False).lower() for _, d in m["data"])
+    data_srcs = set()
+    for lbl_, d_ in m["data"]:
+        for v_ in (d_.get("source"), d_.get("source_type"), d_.get("tool_name")):
+            if isinstance(v_, str) and v_:
+                data_srcs.add(slug(v_))
+        data_srcs.add(slug(lbl_.split("/")[-1]))
     tools = [t for t in (tools_doc.get("tools") or []) if isinstance(t, dict)]
     found_tools = {"measured": 0, "waiting": 0, "not_used": 0, "unknown": 0}
     export_todo = []
@@ -3031,8 +3151,10 @@ def dashboard_state(out):
             continue
         name = str(t.get("tool") or "")
         sl = slug(name)
-        covered = _nonempty_dir(out / "exports" / sl) or any(
-            part and part in data_text for part in (x.strip().lower() for x in name.split("/")))
+        names_ = {slug(x) for x in name.split("/") if x.strip()} | {sl}
+        covered = (_nonempty_dir(out / "exports" / sl)
+                   or any(n_ in data_srcs or SOURCE_ALIASES.get(n_) in data_srcs for n_ in names_)
+                   or (bool(m["code"]) and any(n_ in CODE_HOSTS for n_ in names_)))
         if covered:
             found_tools["measured"] += 1
         else:
@@ -3055,7 +3177,7 @@ def dashboard_state(out):
             "Read in. If you change it, tell the agent to read it again.", done=ok, priority="high", why=sheet_why)
     add("drives", f"Connect every drive and machine that holds studio data ({len(m['disk'])} measured so far)",
         "External disks, backup drives, NAS shares, old laptops. Plug them in or tell the agent where they are; "
-        "it measures each one read-only. Tell the agent when there are no more.", priority="high",
+        "it measures each one read-only. Tell the agent when there are no more.", done="drives" in conf, priority="high",
         why="Most source files and art live on drives; nothing on an unconnected drive gets counted.")
     code_docs = [d for _, d in m["code"]]
     sync_bad = sum(1 for d in code_docs if (d.get("sync") or {}).get("status") in ("failed", "partly_fetched"))
@@ -3081,7 +3203,7 @@ def dashboard_state(out):
     found = {"Repositories": len(m["code"]), "Machines and drives": len(m["disk"]), "Data sources": len(m["data"]),
              "Art and content folders": len(m["art"])}
     send = None
-    if passes and bundles:
+    if passes and fresh:  # only a bundle made after the last change, with check passing now
         send = {"bundle": str(bundles[-1].resolve()), "sheet": sheet_path}
     return {"steps": steps, "todos": todos, "found": found, "tools": found_tools, "send": send,
             "sheet_path": sheet_path, "passes": passes}
@@ -3162,8 +3284,10 @@ def cmd_dashboard(a):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="studio.py", description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("where", help="print the earlier assessment folder (from the pointer file or the default)")
+    p.set_defaults(fn=cmd_where)
     p = sub.add_parser("init", help="create workstream files, runbook, categories.json, connectors.json")
-    p.add_argument("out")
+    p.add_argument("out", nargs="?", help=f"assessment folder (default: the earlier one, else {DEFAULT_OUT})")
     p.add_argument("--force", action="store_true", help="overwrite existing files")
     p.set_defaults(fn=cmd_init)
     p = sub.add_parser("sheet", help="parse the filled staff sheet into staff.json")

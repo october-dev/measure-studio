@@ -25,7 +25,8 @@ def code(label, commits, pre25, pregpt, own, first, last, persons, unreal=False)
         for y in sorted({m[:4] for m in pr["months"]}):
             by_year.setdefault(y, {"unique_people": 0, "active_person_months": 0})["unique_people"] += 1
     return {
-        "schema": "october.measure/v1", "kind": "code", "tool": "measure-code", "mode": "full", "estimate": False,
+        "schema": "october.measure/v1", "kind": "code", "tool": "measure-code", "tool_version": "0.8.3", "mode": "full", "estimate": False,
+        "sync": {"status": "fetched"},
         "label": label, "span": {"first": first, "last": last},
         "git": {"commits": commits, "first_commit": first, "last_commit": last, "pre_cutoff_commits": pre25,
                 "pre_chatgpt_commits": pregpt},

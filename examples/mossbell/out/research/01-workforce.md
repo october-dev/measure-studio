@@ -2,12 +2,12 @@
 
 - **Owner:** (agent or person)
 - **Status:** not started
-- **Last updated:** 2026-11-27 15:43 PST (UTC-0800)
+- **Last updated:** 2026-11-30 05:35 PST (UTC-0800)
 - **Scope:** Staff by year, operating history, identity merging. Inputs: the staff sheet (staff.json) and measure-code per-year authors.
 
 ## Log (append-only, newest last)
 
-- 2026-11-27 15:43 PST (UTC-0800): file created by `studio.py init`.
+- 2026-11-30 05:35 PST (UTC-0800): file created by `studio.py init`.
 
 ## Findings
 

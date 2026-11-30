@@ -9,22 +9,22 @@ wrote examples/mossbell/out/studio-bundle-2026-11-27.zip  (35 files)
         1566  traceable.json
         1551  art/art-nas/measure.json
        41789  code/repo-a/commits.sha256.txt
-       31671  code/repo-a/measure.json
+       31708  code/repo-a/measure.json
        11198  code/repo-a/own_files.sha256.txt
         9925  code/repo-b/commits.sha256.txt
-        9770  code/repo-b/measure.json
+        9807  code/repo-b/measure.json
         1092  code/repo-b/own_files.sha256.txt
        55229  code/repo-c/commits.sha256.txt
-       31155  code/repo-c/measure.json
+       31192  code/repo-c/measure.json
        13086  code/repo-c/own_files.sha256.txt
        37785  code/repo-d/commits.sha256.txt
-       25691  code/repo-d/measure.json
+       25728  code/repo-d/measure.json
        13082  code/repo-d/own_files.sha256.txt
        82669  code/repo-e/commits.sha256.txt
-        5264  code/repo-e/measure.json
+        5303  code/repo-e/measure.json
        19145  code/repo-e/own_files.sha256.txt
         6229  code/repo-f/commits.sha256.txt
-        7595  code/repo-f/measure.json
+        7632  code/repo-f/measure.json
         1669  code/repo-f/own_files.sha256.txt
        90923  data/measure.json
          732  disk/build-server/measure.json

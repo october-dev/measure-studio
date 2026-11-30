@@ -1,5 +1,6 @@
 categories: inspected 16, exists_inaccessible 0, self_reported 2, confirmed_not_used 0, unknown 0
 labelled JSON files checked: 13
+warning: code/repo-e: not synced with a remote (no_remote); fine only if this local copy is the latest
 warning: studio-data-assessment.md: a table row has both 0 and 'unknown'; check the 0 is a real zero
 Before finishing (SKILL.md):
   PASS  1. Unknowns are not zeros; estimates are not shown as counts; a partial export is not a studio total.

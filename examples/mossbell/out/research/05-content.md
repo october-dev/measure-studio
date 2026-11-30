@@ -2,12 +2,12 @@
 
 - **Owner:** (agent or person)
 - **Status:** not started
-- **Last updated:** 2026-11-27 15:43 PST (UTC-0800)
+- **Last updated:** 2026-11-30 05:35 PST (UTC-0800)
 - **Scope:** Source art, engine content, audio, narrative, localisation. measure-art.
 
 ## Log (append-only, newest last)
 
-- 2026-11-27 15:43 PST (UTC-0800): file created by `studio.py init`.
+- 2026-11-30 05:35 PST (UTC-0800): file created by `studio.py init`.
 
 ## Findings
 

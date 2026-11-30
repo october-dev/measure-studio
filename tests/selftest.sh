@@ -609,6 +609,33 @@ EOF
 grep -q "dashboard.html  (local dashboard file: never sent)" "$WORK/bundle2.log"
 grep -q "progress.json  (local dashboard file: never sent)" "$WORK/bundle2.log"
 pass "dashboard shows the send box with both files once check passes; dashboard and progress are never bundled"
+# a result that changes after the bundle hides the send box; dotfiles in an export folder do not count as measured
+sleep 1; touch "$OUT/code/repo-a/measure.json"
+mkdir -p "$OUT/exports/hubspot" && printf 'x' > "$OUT/exports/hubspot/.DS_Store"
+"$PY" "$S" dashboard "$OUT" >/dev/null
+"$PY" - "$OUT/dashboard.html" <<'EOF'
+import sys
+t = open(sys.argv[1], encoding="utf-8").read()
+assert "Send these 2 files" not in t, "a bundle older than the results is not offered"
+assert "Export GitHub" not in t, "code hosts are covered by the measured repos"
+EOF
+"$PY" - "$S" "$OUT" <<'EOF'
+import importlib.util, sys, pathlib
+spec = importlib.util.spec_from_file_location("s", sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+out = pathlib.Path(sys.argv[2])
+assert not m._nonempty_dir(out / "exports" / "hubspot"), "a .DS_Store is not an export"
+import json
+pp = out / "progress.json"; keep = pp.read_text(); pj = json.loads(keep)
+pj["confirmed"] = [c for c in pj["confirmed"] if c != "drives"]; pj["steps"]["3"] = "done"; pp.write_text(json.dumps(pj))
+steps = {n: s_ for n, _, s_ in m.dashboard_state(out)["steps"]}
+assert steps[3] != "done", ("drives are done only when the user confirms there are no more", steps[3])
+pp.write_text(keep)
+for t in ("Adobe After Effects", "Customer Support"):
+    w = []; m.text_problems("x", t, [], w); assert not w, (t, w)
+w = []; m.text_problems("x", "Jane Roe", [], w); assert w
+EOF
+"$PY" "$S" bundle "$OUT" --date 2026-01-03 >/dev/null
+pass "a stale bundle hides the send box; dotfiles are not exports; drives need confirming; product and role phrases are not names"
 
 # Why each source matters: priority tags, one plain "Why" line, High first, category fallback, chat-app note.
 WHY="$WORK/why-out"
@@ -669,8 +696,11 @@ done
 grep -q "ERROR: code/good" "$WORK/gate.txt" && { echo "FAIL - a good 0.8.1 run was refused"; exit 1; }
 echo "ok - check refuses code from measure-code before 0.8.1, unsynced runs and runs on the wrong branch"
 
-# an older result is accepted only with a fresh, matching ok_keep drift.json from drift_check 0.8.2+
+# an older result is accepted only with a fresh, matching, complete ok_keep drift.json from drift_check 0.8.3+
 mkd kept '{"tool_version": "0.7.0", "status_reasons": []}'
+mkd forged '{"tool_version": "0.6.0", "status_reasons": []}'
+mkd broken '{"tool_version": "0.6.0", "status_reasons": []}'
+mkd unsynced '{"tool_version": "0.7.0", "status_reasons": []}'
 mkd stale '{"tool_version": "0.7.0", "status_reasons": []}'
 mkd mism '{"tool_version": "0.7.0", "status_reasons": []}'
 mkd rerun '{"tool_version": "0.7.0", "status_reasons": []}'
@@ -679,19 +709,36 @@ mkd oldtool '{"tool_version": "0.7.0", "status_reasons": []}'
 import json, sys, hashlib, pathlib, datetime as dt
 g = pathlib.Path(sys.argv[1]) / "code"
 now = dt.datetime.now(dt.timezone.utc)
-def put(lbl, verdict="ok_keep", ver="0.8.2", days=0, sha=None):
-    m = (g / lbl / "measure.json").read_bytes()
+def put(lbl, verdict="ok_keep", ver="0.8.3", days=0, sha=None, sync="fetched"):
+    m = (g / lbl / "measure.json").read_bytes(); md = json.loads(m)
     d = {"schema": "october.drift/v1", "tool": "drift_check", "tool_version": ver, "verdict": verdict,
+         "reasons": [] if verdict == "ok_keep" else ["commits_missing"], "label": md.get("label"), "sync_status": sync,
          "checked_at": (now - dt.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ"),
-         "previous": {"file_sha256": sha or hashlib.sha256(m).hexdigest()}}
+         "previous": {"file_sha256": sha or hashlib.sha256(m).hexdigest(), "payload_verified": True,
+                      "commits": (md.get("git") or {}).get("commits")},
+         "now": {"commits_all_branches": 5}}
     (g / lbl / "drift.json").write_text(json.dumps(d))
-put("kept"); put("stale", days=45); put("mism", sha="0" * 64); put("rerun", verdict="rerun"); put("oldtool", ver="0.8.1")
+put("kept"); put("stale", days=45); put("mism", sha="0" * 64); put("rerun", verdict="rerun"); put("oldtool", ver="0.8.2")
+put("unsynced", sync="skipped")
+m = (g / "forged" / "measure.json").read_bytes()  # the five fields an older gate accepted
+(g / "forged" / "drift.json").write_text(json.dumps({"schema": "october.drift/v1", "tool_version": "0.8.3", "verdict": "ok_keep",
+    "checked_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "previous": {"file_sha256": hashlib.sha256(m).hexdigest()}}))
+(g / "broken" / "drift.json").write_text("[1, 2")
 PYEOF
 "$PY" "$S" check "$G" > "$WORK/gate2.txt" 2>&1 || true
 grep -q "ERROR: code/kept" "$WORK/gate2.txt" && { echo "FAIL - an ok_keep drift check was not accepted"; cat "$WORK/gate2.txt"; exit 1; }
-for l in stale mism rerun oldtool; do
-  grep -q "ERROR: code/$l: measured with measure-code 0.7.0" "$WORK/gate2.txt" || { echo "FAIL - $l drift was accepted"; cat "$WORK/gate2.txt"; exit 1; }
+for l in stale mism rerun oldtool unsynced forged broken; do
+  grep -q "ERROR: code/$l: measured with measure-code 0.[67].0" "$WORK/gate2.txt" || { echo "FAIL - $l drift was accepted"; cat "$WORK/gate2.txt"; exit 1; }
 done
-echo "ok - check accepts an older result only with a fresh, matching ok_keep drift check"
+grep -q "Traceback" "$WORK/gate2.txt" && { echo "FAIL - check crashed on a malformed drift.json"; exit 1; }
+echo "ok - check accepts an older result only with a fresh, matching, complete ok_keep drift check; forged and malformed ones are refused"
 
+# a later session finds the earlier workspace: a fixed default folder plus a pointer file
+H="$WORK/home"; mkdir -p "$H"
+HOME="$H" USERPROFILE="$H" "$PY" "$S" where >/dev/null 2>&1 && { echo "FAIL - where found a workspace in an empty home"; exit 1; }
+HOME="$H" USERPROFILE="$H" "$PY" "$S" init >/dev/null
+[ -f "$H/studio-assessment/categories.json" ] && [ -f "$H/.studio-assessment-path" ] || { echo "FAIL - init without a folder did not use the default"; exit 1; }
+HOME="$H" USERPROFILE="$H" "$PY" "$S" init "$WORK/elsewhere" >/dev/null
+HOME="$H" USERPROFILE="$H" "$PY" "$S" where | grep -q "$WORK/elsewhere" || { echo "FAIL - where does not follow the pointer"; exit 1; }
+echo "ok - init defaults to ~/studio-assessment and records a pointer; where finds the last workspace"
 echo "selftest passed ($("$PY" --version 2>&1))"
