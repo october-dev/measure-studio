@@ -1029,6 +1029,34 @@ def cmd_check(a):
         warnings.append("staff.json missing: run `studio.py sheet` on the filled staff sheet")
     sheet_sys = (staff or {}).get("systems") or {}
 
+    # code: every repo measured with measure-code 0.8.0+ (synced with its remote, every branch counted)
+    for mj in sorted((out / "code").glob("*/measure.json")) if (out / "code").is_dir() else []:
+        try:
+            d = json.loads(mj.read_text(encoding="utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            continue
+        lbl = mj.parent.name
+        if "not_a_git_repository" in (d.get("status_reasons") or []):
+            continue
+        if not d.get("tool_version"):
+            warnings.append(f"code/{lbl}: no measure-code version recorded; make sure it was measured with 0.8.0 or later")
+            continue
+        ver = tuple(int(x) for x in re.findall(r"\d+", str(d.get("tool_version") or "0"))[:3])
+        if ver < (0, 8, 0):
+            errors.append(f"code/{lbl}: measured with measure-code {d.get('tool_version')}, which may have missed branches and "
+                          "commits not yet pulled; update it (git -C <skills>/measure-code pull) and re-run this repo")
+            continue
+        sy = (d.get("sync") or {}).get("status")
+        if sy in ("failed", "partly_fetched"):
+            errors.append(f"code/{lbl}: could not fetch from the remote, so newer commits or branches may be missing; "
+                          "fix access (for example gh auth login) and re-run")
+        elif sy in ("skipped", "no_remote"):
+            warnings.append(f"code/{lbl}: not synced with a remote ({sy}); fine only if this local copy is the latest")
+        br = d.get("branches") or {}
+        if br.get("branches_with_own_work"):
+            warnings.append(f"code/{lbl}: {br['branches_with_own_work']} other branches hold work not on the measured branch "
+                            "(platform branches?); their commits are counted, their extra lines are reported as an estimate")
+
     # categories
     cpath = out / "categories.json"
     cats = json.loads(cpath.read_text(encoding="utf-8")).get("categories", {}) if cpath.exists() else {}
