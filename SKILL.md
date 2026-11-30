@@ -387,13 +387,15 @@ If a sibling is missing, say so, mark the categories it would have measured `unk
 
 ### Already ran an older version?
 
-If code was measured with measure-code before 0.8.1, don't re-run everything. Update the skills (step 0), then for each
-repo already measured run `python3 <measure-code>/scripts/drift_check.py <repo> --previous <out>/code/<label>/measure.json
---commit-salt-file <out>/.state/commit-salt` (or `--url <git url>` instead of `<repo>` when there is no local copy), and
-`drift_check.py --table <out>` for the table (`drift-table.md`, `.csv`). Re-run measure-code (step 4, same label and
-salts) only on the `rerun` rows; fix access and check again for `check_failed`. `studio.py check` accepts an older
-result only when an `ok_keep` drift.json from drift_check 0.8.2 or later, at most 30 days old, matches it. Send the
-table with the bundle.
+Use this when the user says code was already measured with an older measure-code (before 0.8.1), or `studio.py check` refuses older code results. Don't re-run everything; check first. Work unattended, read-only on the repos (never push, commit or change branches).
+
+1. Do step 0: update this skill and every sibling, and check access to every git host (`gh auth status`, glab, az, Bitbucket, SSH). Fix access before going on. measure-code must have `scripts/drift_check.py` (0.8.2 or later).
+2. Find the earlier output folder `<out>` (it holds `code/<label>/measure.json`; ask the user only if you can't find it). For each repo label in it, find the local copy of that repo; if there is none, use its clone URL.
+3. For each label: `python3 <measure-code>/scripts/drift_check.py <repo or --url URL> --previous <out>/code/<label>/measure.json --commit-salt-file <out>/.state/commit-salt`. It takes seconds, writes `drift.json` beside the earlier result and never changes the checkout.
+4. Build the table: `python3 <measure-code>/scripts/drift_check.py --table <out>` (writes `drift-table.md` and `.csv`). For any `check_failed` row, fix access and repeat step 3 for it.
+5. Re-run measure-code (step 4 of the run order, same label and the same salts) only on the `rerun` rows. Leave `ok_keep` rows as they are.
+6. Run `studio.py check <out>` and `studio.py bundle <out>` again. The check accepts an older result only when a matching `ok_keep` drift.json from drift_check 0.8.2 or later, at most 30 days old, sits beside it.
+7. Tell the user how many repos were kept and re-run, and give them `drift-table.md` and the new bundle to send.
 
 ### Run order
 
