@@ -586,4 +586,20 @@ sed -i.bak '$d' "$OUT/research/02-code.md" && rm -f "$OUT/research/02-code.md.ba
 echo "found in /home/someone/projects" >> "$OUT/research/03-production.md"
 fails "bundle refuses a file with an absolute path" "$PY" "$S" bundle "$OUT"
 
+# measure-code version and sync gate
+G="$WORK/gate"; "$PY" "$S" init "$G" >/dev/null
+mkd() { mkdir -p "$G/code/$1"; printf '%s' "$2" > "$G/code/$1/measure.json"; }
+mkd old '{"tool_version": "0.8.0", "status_reasons": [], "sync": {"status": "fetched"}}'
+mkd nosync '{"tool_version": "0.8.1", "status_reasons": []}'
+mkd wtfail '{"tool_version": "0.8.1", "status_reasons": ["tree_not_primary"], "sync": {"status": "fetched"}}'
+mkd failed '{"tool_version": "0.8.1", "status_reasons": ["sync_failed"], "sync": {"status": "failed"}}'
+mkd good '{"tool_version": "0.8.1", "status_reasons": [], "sync": {"status": "fetched"}, "branches": {"lfs": "git_lfs_missing"}}'
+"$PY" "$S" check "$G" > "$WORK/gate.txt" 2>&1 || true
+for want in "code/old: measured with measure-code 0.8.0" "code/nosync: no sync record" "code/wtfail: the measured branch could not be checked out" \
+            "code/failed: could not fetch" "code/good: LFS files"; do
+  grep -q "$want" "$WORK/gate.txt" || { echo "FAIL - check did not report: $want"; cat "$WORK/gate.txt"; exit 1; }
+done
+grep -q "ERROR: code/good" "$WORK/gate.txt" && { echo "FAIL - a good 0.8.1 run was refused"; exit 1; }
+echo "ok - check refuses code from measure-code before 0.8.1, unsynced runs and runs on the wrong branch"
+
 echo "selftest passed ($("$PY" --version 2>&1))"

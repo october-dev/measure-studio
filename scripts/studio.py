@@ -1029,7 +1029,7 @@ def cmd_check(a):
         warnings.append("staff.json missing: run `studio.py sheet` on the filled staff sheet")
     sheet_sys = (staff or {}).get("systems") or {}
 
-    # code: every repo measured with measure-code 0.8.0+ (synced with its remote, every branch counted)
+    # code: every repo measured with measure-code 0.8.1+ (synced with its own remote, every branch counted, the right branch)
     for mj in sorted((out / "code").glob("*/measure.json")) if (out / "code").is_dir() else []:
         try:
             d = json.loads(mj.read_text(encoding="utf-8"))
@@ -1039,14 +1039,24 @@ def cmd_check(a):
         if "not_a_git_repository" in (d.get("status_reasons") or []):
             continue
         if not d.get("tool_version"):
-            warnings.append(f"code/{lbl}: no measure-code version recorded; make sure it was measured with 0.8.0 or later")
+            warnings.append(f"code/{lbl}: no measure-code version recorded; make sure it was measured with 0.8.1 or later")
             continue
         ver = tuple(int(x) for x in re.findall(r"\d+", str(d.get("tool_version") or "0"))[:3])
-        if ver < (0, 8, 0):
-            errors.append(f"code/{lbl}: measured with measure-code {d.get('tool_version')}, which may have missed branches and "
-                          "commits not yet pulled; update it (git -C <skills>/measure-code pull) and re-run this repo")
+        if ver < (0, 8, 1):
+            errors.append(f"code/{lbl}: measured with measure-code {d.get('tool_version')}, which may have missed branches, "
+                          "commits not yet pulled or the right branch, or double counted ported changes; update it "
+                          "(git -C <skills>/measure-code pull) and re-run this repo")
             continue
         sy = (d.get("sync") or {}).get("status")
+        reasons_ = d.get("status_reasons") or []
+        if d.get("sync") is None and "no_commits" not in reasons_:
+            errors.append(f"code/{lbl}: no sync record, so it is unknown whether the copy was current; re-run with measure-code 0.8.1+")
+        if "tree_not_primary" in reasons_:
+            errors.append(f"code/{lbl}: the measured branch could not be checked out, so lines of code describe another "
+                          "branch; free disk space or use a shorter output path and re-run")
+        if (d.get("branches") or {}).get("lfs") in ("pull_failed", "git_lfs_missing"):
+            warnings.append(f"code/{lbl}: LFS files of the measured branch were not fetched; Blueprint and engine content "
+                            "counts are incomplete (install git-lfs or fix access and re-run)")
         if sy in ("failed", "partly_fetched"):
             errors.append(f"code/{lbl}: could not fetch from the remote, so newer commits or branches may be missing; "
                           "fix access (for example gh auth login) and re-run")
