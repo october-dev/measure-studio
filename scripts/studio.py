@@ -2856,6 +2856,72 @@ EXPORT_HOWTO = {
     "perforce": "Give the agent a read-only login to the server; it counts changelists without downloading files.",
 }
 EXPORT_FALLBACK = "Use the tool's export or admin download; ask the agent if you're unsure."
+EXPORT_HOWTO.update({
+    "whatsapp": "In each company group: menu > More > Export chat (without media is fine). Save the files.",
+    "instagram": "Settings > Your activity > Download your information (JSON) for the company account.",
+    "telegram": "Telegram Desktop > Settings > Advanced > Export Telegram data; pick the company groups and channels.",
+    "microsoft teams": "Ask your admin for a Purview / eDiscovery export of team channels.",
+    "google chat": "Google Takeout (or the Admin console data export): pick Google Chat.",
+    "zoom": "Zoom web > Recordings and Reports > download cloud recordings, transcripts and usage reports.",
+    "outlook / exchange online": "Export each mailbox to PST (Outlook > File > Open & Export), or ask your admin.",
+    "youtube analytics": "YouTube Studio > Analytics > Advanced mode > Export (CSV), for the whole channel lifetime.",
+    "youtube": "YouTube Studio > Analytics > Advanced mode > Export (CSV), for the whole channel lifetime.",
+    "linkedin": "Company page admin > Analytics > Export, for followers, visitors and updates.",
+})
+# Why each kind of data matters, in plain words for the person filling it in (each line 18 words or fewer).
+WHY_CHAT = "Team chat shows how the game was really made: decisions, bugs, playtests. Buyers value it highly."
+WHY_SOCIAL = "Community and marketing history: what players saw and how they reacted."
+WHY_TASKS = "Tasks and bugs link to code changes, one of the most valuable things a buyer gets."
+WHY_DESIGN = "Design history behind the game's screens, art and ideas."
+WHY_DOCS = "Design docs and decisions explain why the game is built the way it is."
+WHY_PLAYERS = "Real player numbers and crashes prove the game shipped and was played."
+WHY_EMAIL = "Email holds the studio's history with partners, platforms, publishers and players."
+WHY_CODE = "Code history is the core of the assessment; every commit and branch counts."
+WHY_MEET = "Meeting recordings and notes capture decisions nobody wrote down elsewhere."
+PERSONAL_NOTE = "Only company groups and channels; it's counted here, never sent."
+TOOL_WHY = {
+    **{k: ("high", WHY_CHAT) for k in ("slack", "discord", "whatsapp", "telegram", "microsoft teams", "teams", "google chat",
+                                         "facebook messenger", "mattermost", "rocket.chat", "zulip", "lark")},
+    **{k: ("medium", WHY_SOCIAL) for k in ("instagram", "youtube", "youtube analytics", "tiktok", "x", "twitter", "x / twitter",
+                                             "facebook", "reddit", "linkedin", "twitch")},
+    **{k: ("high", WHY_TASKS) for k in ("jira", "trello", "clickup", "linear", "asana", "github issues", "gitlab issues",
+                                          "azure devops", "monday.com", "youtrack", "shortcut", "hacknplan")},
+    **{k: ("medium", WHY_DESIGN) for k in ("figma", "canva", "miro", "adobe xd", "sketch", "figjam")},
+    **{k: ("medium", WHY_DOCS) for k in ("notion", "confluence", "google drive", "google docs", "dropbox", "onedrive", "box",
+                                           "coda", "obsidian")},
+    **{k: ("high", WHY_PLAYERS) for k in ("google play console", "play console", "app store connect", "steam", "firebase", "ga4",
+                                            "google analytics", "mixpanel", "sentry", "unity analytics", "gameanalytics",
+                                            "amplitude", "crashlytics", "playfab", "appsflyer", "adjust")},
+    **{k: ("medium", WHY_EMAIL) for k in ("gmail", "outlook / exchange online", "outlook", "microsoft 365", "google workspace",
+                                            "zoho mail", "self-hosted email")},
+    **{k: ("high", WHY_CODE) for k in ("perforce", "github", "gitlab", "bitbucket", "plastic scm", "svn")},
+    **{k: ("low", WHY_MEET) for k in ("zoom", "google meet", "loom")},
+}
+PERSONAL_CHAT = {"whatsapp", "instagram", "telegram", "discord", "facebook messenger"}
+CATEGORY_WHY = {
+    "messaging": ("high", WHY_CHAT), "project management": ("high", WHY_TASKS), "code management": ("high", WHY_CODE),
+    "analytics": ("high", WHY_PLAYERS), "stores": ("high", WHY_PLAYERS), "design": ("medium", WHY_DESIGN),
+    "document storage": ("medium", WHY_DOCS), "emailing": ("medium", WHY_EMAIL), "support": ("medium",
+    "Player support tickets show real problems players hit and how the team fixed them."),
+    "infra & databases": ("medium", "Backend data shows how the live game ran: players, matches, economies."),
+    "crm": ("low", "Customer and partner records add business context to the studio's history."),
+    "automation": ("low", "Automations show how the studio's work was wired together."),
+    "finance": ("low", "Finance tools are listed only; their data is usually held back."),
+}
+WHY_FALLBACK = ("low", "Any record of how the studio worked adds context for a buyer.")
+PRIORITY_ORDER = {"high": 0, "medium": 1, "low": 2}
+
+
+def tool_why(name, category=None):
+    """Priority and one plain line on why a tool's data matters: by tool name, then by sheet category."""
+    key = str(name or "").lower().strip()
+    hit = TOOL_WHY.get(key) or TOOL_WHY.get(key.split(" (")[0].strip())
+    if not hit:
+        hit = CATEGORY_WHY.get(str(category or "").lower().strip(), WHY_FALLBACK)
+    pri, why = hit
+    if key in PERSONAL_CHAT or key.split(" (")[0].strip() in PERSONAL_CHAT:
+        why = why + " " + PERSONAL_NOTE
+    return pri, why
 
 
 def slug(name):
@@ -2971,29 +3037,31 @@ def dashboard_state(out):
             found_tools["measured"] += 1
         else:
             found_tools["waiting"] += 1
-            export_todo.append(name)
+            export_todo.append((name, t.get("category")))
     todos = []
     conf = set(prog["confirmed"])
 
-    def add(tid, title, how, done=False):
-        todos.append({"id": tid, "title": title, "how": how, "done": done or tid in conf})
+    def add(tid, title, how, done=False, priority="medium", why=None):
+        todos.append({"id": tid, "title": title, "how": how, "done": done or tid in conf, "priority": priority, "why": why})
     sheet_path = prog.get("sheet_path")
+    sheet_why = "The sheet tells the agent which tools and people to count; without it, most data is missed."
     if staff is None:
         add("sheet", "Fill in the studio sheet",
             "Open the sheet, go through each tab: staff per year as numbers (no names), the tools you used, projects "
-            "and studio facts. Tell the agent when you're done.")
+            "and studio facts. Tell the agent when you're done.", priority="high", why=sheet_why)
     else:
         ok = (staff.get("validation") or {}).get("ok", True)
         add("sheet", "Fill in the studio sheet" + ("" if ok else " (the agent found problems to fix)"),
-            "Read in. If you change it, tell the agent to read it again.", done=ok)
+            "Read in. If you change it, tell the agent to read it again.", done=ok, priority="high", why=sheet_why)
     add("drives", f"Connect every drive and machine that holds studio data ({len(m['disk'])} measured so far)",
         "External disks, backup drives, NAS shares, old laptops. Plug them in or tell the agent where they are; "
-        "it measures each one read-only. Tell the agent when there are no more.")
+        "it measures each one read-only. Tell the agent when there are no more.", priority="high",
+        why="Most source files and art live on drives; nothing on an unconnected drive gets counted.")
     code_docs = [d for _, d in m["code"]]
     sync_bad = sum(1 for d in code_docs if (d.get("sync") or {}).get("status") in ("failed", "partly_fetched"))
     add("git", "Sign in to every place your code is hosted" + (f" ({sync_bad} repos could not be reached)" if sync_bad else ""),
         "GitHub: gh auth login. GitLab: glab auth login. Azure DevOps: az login. Others: make sure git over SSH works. "
-        "Read access is enough.", done=bool(code_docs) and not sync_bad)
+        "Read access is enough.", done=bool(code_docs) and not sync_bad, priority="high", why=WHY_CODE)
     unsettled = sum(1 for d in code_docs if any((_dig(d, "own_code.unsettled") or {}).values()))
     if unsettled:
         add("settle", f"Answer own-code questions for {unsettled} repos",
@@ -3001,10 +3069,11 @@ def dashboard_state(out):
     if code_docs and not any((d.get("commit_buckets") or {}).get("ai_from") for d in code_docs):
         add("ai-from", "Tell the agent roughly when your team started using AI tools heavily",
             "A month and year is enough. If never, say so.")
-    for name in export_todo:
+    for name, cat in export_todo:
         tid = "export-" + slug(name)
+        pri, why = tool_why(name, cat)
         add(tid, f"Export {name}", EXPORT_HOWTO.get(name.lower().strip(), EXPORT_HOWTO.get(name.split(" (")[0].lower().strip(), EXPORT_FALLBACK))
-            + f" Put the files in exports/{slug(name)}/ inside the assessment folder.")
+            + f" Put the files in exports/{slug(name)}/ inside the assessment folder.", priority=pri, why=why)
     ns = tools_doc.get("not_sure") or []
     if ns:
         add("not-sure", f"Answer about {len(ns)} tools marked 'Not sure'",
@@ -3026,9 +3095,16 @@ def render_dashboard(st, when):
     mark = {"done": "&#10003;", "running": "&#8230;", "waiting": "&#9675;"}
     rows = "".join(f'<li class="{s}"><span>{mark[s]}</span> {n}. {e(t)} <small>{s.replace("waiting", "to do")}</small></li>'
                    for n, t, s in st["steps"])
-    open_todos = [t for t in st["todos"] if not t["done"]]
-    td = "".join(f'<li class="{"done" if t["done"] else ""}"><b>{e(t["title"])}</b><br><small>{e(t["how"])}</small></li>'
-                 for t in open_todos + [t for t in st["todos"] if t["done"]]) or "<li>Nothing right now.</li>"
+    open_todos = sorted((t for t in st["todos"] if not t["done"]), key=lambda t: PRIORITY_ORDER.get(t.get("priority"), 1))
+
+    def item(t):
+        pri = t.get("priority") or "medium"
+        tag = f'<span class="tag {e(pri)}">{e(pri.capitalize())}</span> '
+        why = f'<br><span class="why">Why: {e(t["why"])}</span>' if t.get("why") else ""
+        return f'<li>{tag}<b>{e(t["title"])}</b>{why}<br><small>{e(t["how"])}</small></li>'
+    td = "".join(item(t) for t in open_todos)
+    td += "".join(f'<li class="done"><span>&#10003;</span> <b>{e(t["title"])}</b></li>' for t in st["todos"] if t["done"])
+    td = td or "<li>Nothing right now.</li>"
     fd = "".join(f"<tr><td>{e(k)}</td><td>{v}</td></tr>" for k, v in st["found"].items())
     tl = st["tools"]
     fd += (f"<tr><td>Tools</td><td>{tl['measured']} measured &middot; {tl['waiting']} waiting on you &middot; "
@@ -3048,6 +3124,8 @@ ul{{list-style:none;padding:0;margin:0}}li{{padding:.45rem 0;border-bottom:1px s
 li.done{{color:var(--mut)}}li.done b{{text-decoration:line-through}}li span{{display:inline-block;width:1.2em}}
 li.done span{{color:var(--ok)}}li.running span{{color:var(--acc)}}table{{border-collapse:collapse;width:100%}}
 td{{padding:.35rem 0;border-bottom:1px solid var(--line)}}td+td{{text-align:right}}a{{color:var(--acc)}}
+.tag{{font-size:.72rem;font-weight:600;border:1px solid currentColor;border-radius:4px;padding:0 .3em;margin-right:.2em}}
+.tag.high{{color:#c0392b}}.tag.medium{{color:var(--acc)}}.tag.low{{color:var(--mut)}}.why{{font-size:.9rem}}
 .send{{border:2px solid var(--ok);border-radius:10px;padding:.2rem 1rem 1rem;margin-top:1.6rem}}
 </style></head><body>
 <h1>Studio data assessment</h1><p class="mut">Updated {e(when)}. The agent refreshes this page after each step; reload to see changes.</p>

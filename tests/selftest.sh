@@ -115,7 +115,7 @@ import json, sys
 p = json.load(open(sys.argv[1]))
 assert p["steps"]["0"] == "done" and "drives" in p["confirmed"], p
 t = open(sys.argv[2], encoding="utf-8").read()
-assert '<li class="done"><b>Connect every drive' in t and '<li class="done"><span>&#10003;</span> 0.' in t
+assert '<li class="done"><span>&#10003;</span> <b>Connect every drive' in t and '<li class="done"><span>&#10003;</span> 0.' in t
 EOF
 pass "progress records steps and confirmed to-dos, and the dashboard shows them"
 for f in research/01-workforce.md research/02-code.md research/03-production.md research/04-pipeline.md \
@@ -609,6 +609,37 @@ EOF
 grep -q "dashboard.html  (local dashboard file: never sent)" "$WORK/bundle2.log"
 grep -q "progress.json  (local dashboard file: never sent)" "$WORK/bundle2.log"
 pass "dashboard shows the send box with both files once check passes; dashboard and progress are never bundled"
+
+# Why each source matters: priority tags, one plain "Why" line, High first, category fallback, chat-app note.
+WHY="$WORK/why-out"
+"$PY" "$S" init "$WHY" >/dev/null
+"$PY" - "$WHY/tools.json" <<'EOF'
+import json, sys
+tools = [("Zoom", "Other"), ("Instagram", "Other"), ("WhatsApp", "Messaging"), ("Figma", "Design"), ("Jira", "Project management"),
+         ("Discord", "Messaging"), ("Slack", "Messaging"), ("Odd Ticket Desk", "Support"), ("Mystery Tool", "Nonsense")]
+json.dump({"tools": [{"tool": t, "category": c, "used": "yes"} for t, c in tools], "not_sure": []}, open(sys.argv[1], "w"))
+EOF
+"$PY" "$S" dashboard "$WHY" >/dev/null
+"$PY" - "$WHY/dashboard.html" <<'EOF'
+import re, sys
+t = open(sys.argv[1], encoding="utf-8").read()
+items = re.findall(r'<li><span class="tag (high|medium|low)">\w+</span> <b>([^<]+)</b>(?:<br><span class="why">Why: ([^<]+)</span>)?', t)
+order = [p for p, _, _ in items]
+assert order == sorted(order, key=["high", "medium", "low"].index), ("High first, then Medium, then Low", order)
+by = {title: (p, why) for p, title, why in items}
+assert by["Export Slack"][0] == "high" and "how the game was really made" in by["Export Slack"][1]
+assert by["Export WhatsApp"][0] == "high" and "Only company groups and channels" in by["Export WhatsApp"][1], by["Export WhatsApp"]
+assert "Only company groups and channels" in by["Export Instagram"][1] and by["Export Instagram"][0] == "medium"
+assert "Only company groups and channels" not in by["Export Slack"][1]
+assert by["Export Jira"][0] == "high" and "code changes" in by["Export Jira"][1]
+assert by["Export Figma"][0] == "medium" and by["Export Zoom"][0] == "low"
+assert "Player support tickets" in by["Export Odd Ticket Desk"][1], "category fallback"
+assert by["Export Mystery Tool"][0] == "low" and by["Export Mystery Tool"][1], "generic fallback"
+assert all(len(w.split(".")[0].split()) <= 18 for _, w in by.values() if w)
+assert by["Connect every drive and machine that holds studio data (0 measured so far)"][0] == "high"
+assert "http://" not in t and "https://" not in t and "<script" not in t and "@import" not in t and "url(" not in t
+EOF
+pass "dashboard: priority tags and a Why line per to-do, High first, category and generic fallbacks, chat-app note"
 
 cp "$OUT/research/04-pipeline.md" "$WORK/04.bak"
 "$PY" -c 'import sys; open(sys.argv[1], "a").write("key for later: xo" + "xp-" + "9876-5432-" + "wxyz" * 4 + "\n")' "$OUT/research/04-pipeline.md"
