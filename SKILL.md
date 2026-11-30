@@ -385,6 +385,16 @@ If you were told to install master-valuate: it isn't needed for a studio run. Sk
 
 If a sibling is missing, say so, mark the categories it would have measured `unknown`, and carry on. Never invent its numbers. Follow each sibling's own SKILL.md for its flags and privacy rules.
 
+### When someone just asks you to run this
+
+A studio usually pastes a one-line request ("run a full data assessment of our studio with measure-studio"). That is enough: everything below is the default, so don't wait for more instructions.
+
+- Run the **full mode**, all ten steps of the run order, starting at step 0 (update the skills, find and fully clone every repo, check host access). If code was already measured with an older measure-code, follow "Already ran an older version?" instead of re-running everything.
+- **Ask the user, once, near the start:** the studio's name and any former names (pass each with `--studio-name`); roughly when the team began using AI tools heavily (`--ai-from`); which machines and drives the studio's data lives on; and whether a staff sheet was filled before (reuse it if so).
+- **Staff sheet:** copy `templates/staff-by-year.xlsx` to the user's desktop and walk them through it tab by tab: staff per year as numbers only (no names), every tool ever used, projects and studio facts. Read-only keys go in `secrets.local.env`, never in the sheet.
+- **Settle with the user** every flagged folder, plugin and copyright header (own code only), and ask about every tool marked "Not sure" or that you can't reach. If they changed an engine and a stock copy of the starting version exists, use `--engine-baseline`.
+- **Finish** with `studio.py check` passing and `studio.py bundle`. Then tell the user to send two files: the bundle zip and the filled sheet. Nothing else leaves the machine.
+
 ### Already ran an older version?
 
 Use this when the user says code was already measured with an older measure-code (before 0.8.1), or `studio.py check` refuses older code results. Don't re-run everything; check first. Work unattended, read-only on the repos (never push, commit or change branches).
